@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+.DS_Store
+*.db
+!data/sample/*.db
+.pytest_cache/
+.ruff_cache/
+models/
+.cache/
+out/
+*.sqlite
+*.sqlite3
