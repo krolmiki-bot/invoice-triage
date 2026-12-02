@@ -171,3 +171,94 @@ def test_skills_reference_existing_files_and_make_targets():
             assert Path(name).exists(), name
         assert (Path(".claude/skills") / skill.parent.name).resolve() == skill.parent.resolve()
     assert len(list(Path(".agents/skills").glob("*/SKILL.md"))) >= 2
+
+
+def test_hard_only_run_and_estimate_are_isolated(monkeypatch, tmp_path):
+    from invoice_triage import evaluation
+    from invoice_triage.estimate import Estimator
+    from invoice_triage.model_evaluation import run
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("Hard-only run must not generate or evaluate other cohorts")
+
+    monkeypatch.setattr(evaluation, "generate", unexpected)
+    monkeypatch.setattr(evaluation, "evaluate", unexpected)
+    monkeypatch.setattr(evaluation, "evaluate_easy", unexpected)
+    calls = []
+
+    def stub(body):
+        calls.append(body)
+        assert set(json.loads(body["messages"][0]["content"])) == {"text"}
+        return response({})  # malformed on purpose; no fabricated extraction
+
+    model = Model(SETTINGS, stub, max_usd=3)
+    report = run(model, "hard", tmp_path)
+    assert report["status"] == "completed"
+    assert len(calls) == 30
+    assert set(report["results"]) == {"Difficult PDF + model"}
+    assert report["results"]["Difficult PDF + model"]["untouched"]["denominator"] == 30
+    assert report["usage"]["calls"] == 30
+    assert (tmp_path / "model-evaluation-hard.json").is_file()
+    assert not (tmp_path / "model-evaluation.json").exists()
+
+    root, cfg, cats = evaluation.prepare_model_inputs("hard")
+    estimate = Estimator(SETTINGS, cats)
+    evaluation.model_variants(root, cfg, cats, estimate, "hard")
+    summary = estimate.summary()
+    assert summary["pdf_calls"] == 30
+    assert summary["total_calls"] == 150
+    assert summary["cost_usd_estimated"] < 3
+
+
+def test_budget_stops_whole_run_and_saves_usage(tmp_path):
+    from invoice_triage.model_evaluation import run
+
+    calls = []
+
+    def stub(body):
+        calls.append(body)
+        return response({})  # $0.000105 per request at configured rates
+
+    model = Model(SETTINGS, stub, max_usd=.00015)
+    report = run(model, "hard", tmp_path)
+    assert len(calls) == 2
+    assert report["status"] == "budget_stopped"
+    assert report["results"] is None
+    assert report["usage"]["reported_cost_usd"] > .00015
+    assert report["usage"]["calls"] == 2
+    persisted = json.loads((tmp_path / "model-evaluation-hard.json").read_text())
+    assert persisted == report
+    assert "No complete measurement" in (tmp_path / "model-evaluation-hard.md").read_text()
+
+
+def test_budget_reached_or_zero_prevents_next_call():
+    from invoice_triage.llm import BudgetExceeded
+
+    calls = []
+
+    def stub(body):
+        calls.append(body)
+        return response({})
+
+    zero = Model(SETTINGS, stub, max_usd=0)
+    with pytest.raises(BudgetExceeded):
+        zero.request("test", {}, {}, 1)
+    assert len(calls) == 0
+
+    exact = Model(SETTINGS, stub, max_usd=.000105)
+    exact.request("test", {}, {}, 1)
+    with pytest.raises(BudgetExceeded):
+        exact.request("test", {}, {}, 1)
+    assert len(calls) == 1
+
+
+def test_budget_stop_propagates_through_category(sample):
+    from invoice_triage.llm import BudgetExceeded
+
+    xml, _, _, cats = sample
+    inv = read_xml(xml)
+    inv = replace(inv, lines=(replace(inv.lines[0], description="unknown"),))
+    model = Model(SETTINGS, lambda body: response({"category": "towary", "confidence": .9}),
+                  max_usd=.00001)
+    with pytest.raises(BudgetExceeded):
+        categorize(inv, cats, model)

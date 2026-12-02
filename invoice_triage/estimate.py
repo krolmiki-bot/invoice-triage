@@ -1,4 +1,5 @@
 """Offline cost scenario using the same evaluation inputs and request shapes."""
+from argparse import ArgumentParser
 import json
 from math import ceil
 from pathlib import Path
@@ -56,10 +57,13 @@ class Estimator:
 
 
 def main():
-    root, cfg, categories = prepare_model_inputs()
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--subset", choices=("all", "hard"), default="all")
+    subset = parser.parse_args().subset
+    root, cfg, categories = prepare_model_inputs(subset)
     model = Estimator(json.loads(Path("model.example.json").read_text()), categories)
-    model_variants(root, cfg, categories, model)
-    print(json.dumps(model.summary(), indent=2))
+    model_variants(root, cfg, categories, model, subset)
+    print(json.dumps({"subset": subset, **model.summary()}, indent=2))
 
 
 if __name__ == "__main__":

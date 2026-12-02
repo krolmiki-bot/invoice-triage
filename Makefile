@@ -17,10 +17,12 @@ schema:
 eval:
 	$(PY) -m invoice_triage.evaluation
 .PHONY: eval-llm cost-estimate
+SUBSET ?= all
+MAX_USD ?= 3
 eval-llm:
-	$(PY) -m invoice_triage.model_evaluation
+	$(PY) -m invoice_triage.model_evaluation --subset "$(SUBSET)" --max-usd "$(MAX_USD)"
 cost-estimate:
-	$(PY) -m invoice_triage.estimate
+	$(PY) -m invoice_triage.estimate --subset "$(SUBSET)"
 .PHONY: demo-llm
 demo-llm:
 	$(PY) -m invoice_triage.demo --model-category

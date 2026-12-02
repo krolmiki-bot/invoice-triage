@@ -3,6 +3,9 @@
 A local invoice triage prototype for accounting offices: check monthly purchase
 invoices, export clean records and explain why other documents need review.
 
+**0/50 bad XML and 0/30 bad easy PDFs marked ready · 100/150 XML untouched ·
+45/78 easy and 0/30 difficult PDFs untouched.** Synthetic measurement only.
+
 ```mermaid
 flowchart LR
     A[Monthly documents] --> B[XML / PDF text readers]
@@ -18,9 +21,6 @@ flowchart LR
     D --> F
     E --> F
 ```
-
-**0/50 bad XML and 0/30 bad easy PDFs marked ready · 100/150 XML untouched ·
-45/78 easy and 0/30 difficult PDFs untouched.** Synthetic measurement only.
 
 ## Quickstart
 
@@ -108,16 +108,26 @@ Measured on Apple Silicon Mac (2026-12-02); category keywords reflect synthetic 
 | Variant | Measured results |
 |---|---|
 | With model (XML categories, easy and difficult PDF extraction) | Not yet measured |
+| With model (30 difficult PDFs only) | Not yet measured |
 
 `make eval-llm` requires an explicitly supplied ANTHROPIC_API_KEY environment
 variable; without it, the command reports no measurement and exits successfully.
 Results and API-reported token usage go to `out/model-evaluation.json` and
 `out/model-evaluation.md`, never overwriting the frozen baseline.
+`make eval-llm SUBSET=hard MAX_USD=3` isolates the 30 difficult PDFs;
+its report uses `out/model-evaluation-hard.json` and the matching Markdown file.
+Both variants stop on the next budget check or immediately after reported
+usage exceeds MAX_USD (default $3); interrupted reports have no complete metrics.
+This is a reactive limit, not a hard spending guarantee: one response may
+overshoot it and failed calls may have unreported charges.
 `make demo-llm` enables only category proposals, keeping local PDF rules.
 `make cost-estimate` (offline) estimates **$8.52 USD** for the evaluation:
 113 PDF requests plus a scenario of 452 unresolved line category requests,
 236,840 estimated input tokens and 520,704 maximum output tokens in that
-scenario. The estimator uses UTF-8 JSON bytes / 3, rounded up, plus 100
+scenario. `make cost-estimate SUBSET=hard` estimates **$2.26 USD**:
+30 PDF calls plus 120 hypothetical category calls, 62,408 input tokens
+and 138,240 output tokens at the caps. Full evaluation needs a separately
+approved higher limit if the default is insufficient. The estimator uses UTF-8 JSON bytes / 3, rounded up, plus 100
 framing tokens per call; assumes four unresolved 120-character descriptions
 per PDF and maximum output lengths. This is not a measurement or a spending
 guarantee. Configuration, a 600-call ceiling and [dated pricing](https://platform.claude.com/docs/en/about-claude/pricing)
@@ -158,4 +168,5 @@ provider and a privacy/security review before enabling this path.
   privacy review and independent testing.
 
 Code and synthetic fixtures: MIT (bundled font: SIL OFL). Built with coding agents,
-locally tested and independently reviewed through stage C; stage D review and CI pending.
+locally tested and independently reviewed except for the unmeasured live model criterion;
+this follow-up and hosted CI still require verification.

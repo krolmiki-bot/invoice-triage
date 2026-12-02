@@ -115,15 +115,22 @@ def render(results):
     return "\n".join(lines) + "\n"
 
 
-def prepare_model_inputs():
+def prepare_model_inputs(subset="all"):
     cfg = json.loads(Path("config.json").read_text())
     categories = json.loads(Path(cfg["categories"]).read_text())
     root = Path("out/generated")
-    generate(root, cfg)
+    if subset == "all":
+        generate(root, cfg)
+    elif subset != "hard":
+        raise ValueError("Unknown evaluation subset")
     return root, cfg, categories
 
 
-def model_variants(root, cfg, categories, model):
+def model_variants(root, cfg, categories, model, subset="all"):
+    if subset == "hard":
+        return {"Difficult PDF + model": evaluate_difficult(Path("data/hard"), cfg, categories, model=model)}
+    if subset != "all":
+        raise ValueError("Unknown evaluation subset")
     return {"XML + model category": evaluate(root, cfg, categories, model=model),
             "Easy PDF + model": evaluate_easy(root, cfg, categories, model=model),
             "Difficult PDF + model": evaluate_difficult(Path("data/hard"), cfg, categories, model=model)}

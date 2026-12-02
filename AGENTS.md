@@ -36,6 +36,9 @@ Evaluation may load truth only after routing; explicit paired scenarios may then
   without it the command reports not measured. Never run it with a key without
   authorization. Its output stays in out/, separate from baseline results.
 - `make cost-estimate`: offline token/cost scenario; no API connection.
+  Use `SUBSET=hard` with either evaluation or estimate for only the 30 difficult PDFs.
+  Model evaluation defaults to a reactive reported-cost limit of `MAX_USD=3`;
+  an interrupted run records usage, not complete metrics.
 - `add-check`: add validation with paired synthetic tests and versioned results.
 - `configure-office`: use a closed category list and custom CSV mapping.
 - `exception-explainer`: draft a Polish exception message from out/wyjatki.csv;
