@@ -193,3 +193,24 @@ def test_pdf_text_layer(generated):
                     assert "SYNTHETIC" in text
                     for key in ("number", "seller_nip", "buyer_nip", "issue_date", "net", "vat", "gross"):
                         assert row[key] in text, (filename, key)
+
+
+def test_external_entity_to_local_file_is_rejected_without_leak(tmp_path):
+    from invoice_triage.xml_reader import ReadError, read_xml
+
+    secret = tmp_path / "secret.txt"
+    secret.write_text("SECRET-MARKER-42", encoding="utf-8")
+    sample = tmp_path / "evil.xml"
+    sample.write_text(
+        '<?xml version="1.0"?>\n'
+        f'<!DOCTYPE Faktura [<!ENTITY e SYSTEM "{secret.as_uri()}">]>\n'
+        "<Faktura><Fa><P_2>&e;</P_2></Fa></Faktura>\n",
+        encoding="utf-8",
+    )
+    try:
+        result = read_xml(sample)
+    except ReadError as error:
+        assert "SECRET-MARKER-42" not in str(error)
+        assert "DOCTYPE" in str(error) or "encj" in str(error)
+    else:
+        raise AssertionError(f"external entity accepted: {result!r}")
