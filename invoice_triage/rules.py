@@ -37,10 +37,18 @@ def validate(inv: Invoice, month: str, buyer_nip: str, tolerance: Decimal):
 
     def compare(code, description, left, right):
         if left is None or right is None:
-            add(code, f"Brak kwoty do kontroli: {description}")
+            add("missing_amount" if inv.confidence else code, f"Brak kwoty do kontroli: {description}")
         elif abs(left - right) > tolerance:
             add(code, f"{description}: {left:.2f} ≠ {right:.2f}")
 
+    names = {"number": "numeru", "issue_date": "daty wystawienia", "seller": "nazwy sprzedawcy",
+             "buyer": "nazwy nabywcy", "seller_nip": "NIP sprzedawcy", "buyer_nip": "NIP nabywcy",
+             "net": "kwoty netto", "vat": "kwoty VAT", "gross": "kwoty brutto", "currency": "waluty",
+             "kind": "rodzaju dokumentu", "lines": "kwot i stawek pozycji", "procedures": "procedur VAT"}
+    if inv.confidence:
+        for field, label in names.items():
+            if inv.confidence.get(field) != "high":
+                add("uncertain_pdf", f"Nie udało się pewnie odczytać {label} z PDF")
     if not inv.number:
         add("missing_number", "Brak numeru faktury")
     if not inv.seller or not inv.buyer:
@@ -66,7 +74,7 @@ def validate(inv: Invoice, month: str, buyer_nip: str, tolerance: Decimal):
     compare("bad_sum", "Netto + VAT a brutto",
             inv.net + inv.vat if inv.net is not None and inv.vat is not None else None, inv.gross)
     if not inv.lines:
-        add("bad_sum", "Brak pozycji do kontroli sumy")
+        add("missing_amount" if inv.confidence else "bad_sum", "Brak pozycji do kontroli sumy")
     else:
         for field in ("net", "vat"):
             values = [getattr(line, field) for line in inv.lines]
@@ -81,7 +89,7 @@ def validate(inv: Invoice, month: str, buyer_nip: str, tolerance: Decimal):
         if line.rate not in rates:
             add("bad_vat", f"Pozycja {line.number or '?'}: nieobsługiwana stawka VAT {line.rate or '?'}")
         elif line.net is None:
-            add("bad_vat", f"Pozycja {line.number or '?'}: brak netto do kontroli VAT")
+            add("missing_amount" if inv.confidence else "bad_vat", f"Pozycja {line.number or '?'}: brak netto do kontroli VAT")
         else:
             expected = (line.net * rates[line.rate] / 100).quantize(Decimal(".01"), rounding=ROUND_HALF_UP)
             compare("bad_vat", f"Pozycja {line.number or '?'}: VAT dla stawki {line.rate} a wykazany VAT",

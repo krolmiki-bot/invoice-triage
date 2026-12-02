@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .categories import categorize
 from .models import Invoice
+from .pdf_reader import read_pdf
 from .rules import Reason, identity, validate
 from .xml_reader import ReadError, read_xml
 
@@ -30,11 +31,11 @@ def process_batch(paths, month, registry, config, categories):
         invoice = None
         category = "?"
         reasons = []
-        if path.suffix.lower() != ".xml":
+        if path.suffix.lower() not in {".xml", ".pdf"}:
             reasons.append(Reason("unsupported_format", "Odczyt tego formatu nie jest jeszcze obsługiwany."))
         else:
             try:
-                invoice = read_xml(path)
+                invoice = read_xml(path) if path.suffix.lower() == ".xml" else read_pdf(path)
             except (ReadError, OSError) as exc:
                 message = str(exc) if isinstance(exc, ReadError) else "Nie można odczytać pliku."
                 reasons.append(Reason("read_error", message.rstrip(".") + "."))
@@ -47,6 +48,8 @@ def process_batch(paths, month, registry, config, categories):
             if key:
                 if key in seen:
                     reasons.append(Reason("duplicate_batch", f"Ta sama faktura występuje już w paczce (plik {seen[key]})."))
+                    if Path(seen[key]).suffix.lower() != path.suffix.lower():
+                        reasons.append(Reason("duplicate_xml_pdf", "Ta sama faktura występuje jako XML i PDF."))
                 else:
                     seen[key] = file
                 prior = registry.previous(key, month)

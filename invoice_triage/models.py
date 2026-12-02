@@ -1,5 +1,5 @@
 """Extraction records: missing values stay missing; no accounting decisions."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 
@@ -32,6 +32,8 @@ class Invoice:
     vat_by_field: dict[str, Decimal]
     lines: tuple[Line, ...]
     procedures: tuple[str, ...]
+
+    confidence: dict[str, str] = field(default_factory=dict)
 
     @property
     def is_correction(self) -> bool:

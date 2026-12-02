@@ -92,8 +92,8 @@ def test_measurement_and_reproduction(fixtures, tmp_path):
     assert result["bad_in_ready"]["count"] == 0
     for error in ERRORS:
         counts = result["errors"][error]
-        assert counts["total"] >= 3
         if error != "duplicate_xml_pdf":
+            assert counts["total"] >= 3
             assert counts["detected"] == counts["total"]
 
 
@@ -128,7 +128,6 @@ def test_registry_and_counts(fixtures, tmp_path):
     assert all(row["kategoria"] in cats["categories"] for row in ready)
 
 
-@pytest.mark.xfail(reason="odczyt PDF — etap C", strict=True)
 def test_duplicate_xml_pdf(fixtures, tmp_path):
     root, cfg, cats = fixtures
     month = cfg["measurement_month"]

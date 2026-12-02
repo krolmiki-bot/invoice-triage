@@ -1,7 +1,7 @@
 # Architecture
 
 Seeded synthetic data → XML FA(3) + optional PDF → separate truth JSONL.
-Explicit monthly input → bounded XML parser → immutable extraction record →
+Explicit monthly input → bounded XML or PDF text reader → immutable extraction record →
 checks, closed-list categorization and duplicate registry → ready or exception CSV.
 Unsupported formats produce an explicit exception. Evaluation reads truth only
 after routing documents.
@@ -11,12 +11,13 @@ after routing documents.
 | `generator.py` | Seeded fixtures, named errors, XML/PDF rendering, truth metadata. |
 | `models.py` | Immutable extraction record and line items. |
 | `xml_reader.py` | Safe bounded extraction, missing values and procedure flags. |
+| `pdf_reader.py` | Label and format-based PDF extraction with field confidence; no inference of missing line VAT. |
 | `rules.py` | Independent monetary, identifier, date, type, VAT and buyer checks. |
 | `categories.py` | Closed-list keyword proposals; uncertainty stays unknown. |
 | `registry.py` | SQLite identities by month, persisted after a batch. |
 | `pipeline.py` | One outcome per input; reasons, duplicate checks and mapped CSV. |
 | `demo.py` | Two-month run, summary and CSV paths. |
-| `evaluation.py` | XML-only measurement with isolated prior-month context; JSON results. |
+| `evaluation.py` | Separate XML, easy PDF and frozen held-out PDF metrics; JSON and Markdown results. |
 | `schema.py` | Opt-in official schema download and local dependency resolution. |
 
 The truth row identifies one generated XML record and optionally its PDF
