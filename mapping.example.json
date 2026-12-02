@@ -1,0 +1,12 @@
+{
+  "plik": "file",
+  "numer": "number",
+  "data": "issue_date",
+  "sprzedawca": "seller",
+  "nip": "seller_nip",
+  "netto": "net",
+  "vat": "vat",
+  "brutto": "gross",
+  "waluta": "currency",
+  "kategoria": "category"
+}

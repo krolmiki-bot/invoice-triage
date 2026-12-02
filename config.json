@@ -1,1 +1,18 @@
-{"seed": 20261202, "demo_months": ["2026-10", "2026-11"], "demo_count_per_month": 40, "measurement_count": 150, "measurement_month": "2026-09", "pdf_every": 2, "hard_count": 30}
+{
+  "seed": 20261202,
+  "demo_months": [
+    "2026-10",
+    "2026-11"
+  ],
+  "demo_count_per_month": 40,
+  "measurement_count": 150,
+  "measurement_month": "2026-09",
+  "pdf_every": 2,
+  "hard_count": 30,
+  "measurement_prior_month": "2026-08",
+  "buyer_nip": "9990001002",
+  "tolerance": "0.01",
+  "registry": "out/registry.sqlite",
+  "categories": "categories.json",
+  "mapping": "mapping.example.json"
+}

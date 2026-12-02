@@ -1,5 +1,7 @@
 """Synthetic-only fixtures. Ordinary generation never touches the frozen set."""
 import argparse
+from copy import deepcopy
+from datetime import date, timedelta
 import hashlib
 import json
 import random
@@ -56,11 +58,51 @@ def build_invoice(rng, month, index, label):
                 lines=lines, error_kind=None)
 
 
-def inject_error(document, error_kind=None):
-    """Extension seam for named mutations in stage B; no mutations yet."""
-    if error_kind is not None:
+ERRORS = ("bad_sum", "bad_nip", "duplicate_batch", "duplicate_previous",
+          "duplicate_xml_pdf", "bad_date", "wrong_buyer", "bad_vat",
+          "unsupported_procedure", "foreign_currency", "correction")
+ITEMS = ("Synthetic goods", "Synthetic consulting service", "Synthetic fuel",
+         "Synthetic electricity")
+
+
+def inject_error(document, error_kind=None, original=None, variant=0):
+    doc = deepcopy(document)
+    doc["errors"] = [] if error_kind is None else [error_kind]
+    doc["expected"] = "ready" if error_kind is None else "exception"
+    doc["error_kind"] = error_kind
+    if error_kind == "bad_sum":
+        doc["gross"] = money(Decimal(doc["gross"]) + 10)
+    elif error_kind == "bad_nip":
+        nip = doc["seller_nip"]
+        doc["seller_nip"] = nip[:-1] + str((int(nip[-1]) + 1) % 10)
+    elif error_kind in {"duplicate_batch", "duplicate_previous"}:
+        issue_date = doc["issue_date"]
+        doc.update(deepcopy(original))
+        doc["errors"] = [error_kind]
+        doc["expected"] = "exception"
+        doc["error_kind"] = error_kind
+        doc["issue_date"] = issue_date if error_kind == "duplicate_previous" else original["issue_date"]
+    elif error_kind == "bad_date":
+        doc["issue_date"] = None if variant % 2 else str(date.fromisoformat(doc["issue_date"]) - timedelta(days=32))
+    elif error_kind == "wrong_buyer":
+        doc["buyer_nip"] = synthetic_nip(101)
+        doc["buyer"] = "TEST Buyer 01"
+    elif error_kind == "bad_vat":
+        line = next((x for x in doc["lines"] if x["rate"] != "0 KR"), doc["lines"][0])
+        if line["rate"] == "0 KR":
+            line["rate"] = "23"
+        line["vat"] = money(Decimal(line["net"]) * Decimal(line["rate"].split()[0]) / 100 + 10)
+        doc["vat"] = money(sum(Decimal(x["vat"]) for x in doc["lines"]))
+        doc["gross"] = money(Decimal(doc["net"]) + Decimal(doc["vat"]))
+    elif error_kind == "unsupported_procedure":
+        doc["procedures"] = ["P_18A"]
+    elif error_kind == "foreign_currency":
+        doc["currency"] = "EUR"
+    elif error_kind == "correction":
+        doc["kind"] = "KOR"
+    elif error_kind not in (None, "duplicate_xml_pdf"):
         raise ValueError(f"Unknown error kind: {error_kind}")
-    return document
+    return doc
 
 
 def write_xml(doc, path):
@@ -74,7 +116,7 @@ def write_xml(doc, path):
     header = add(root, "Naglowek")
     add(header, "KodFormularza", "FA", kodSystemowy="FA (3)", wersjaSchemy="1-0E")
     add(header, "WariantFormularza", "3")
-    add(header, "DataWytworzeniaFa", doc["issue_date"] + "T12:00:00Z")
+    add(header, "DataWytworzeniaFa", (doc["issue_date"] or "2026-01-01") + "T12:00:00Z")
     for party, label in (("Podmiot1", "seller"), ("Podmiot2", "buyer")):
         node = add(root, party)
         ident = add(node, "DaneIdentyfikacyjne")
@@ -88,7 +130,8 @@ def write_xml(doc, path):
             add(node, "GV", "2")
     fa = add(root, "Fa")
     for key, value in (("KodWaluty", doc["currency"]), ("P_1", doc["issue_date"]), ("P_2", doc["number"])):
-        add(fa, key, value)
+        if value is not None:
+            add(fa, key, value)
     nets, vats = defaultdict(Decimal), defaultdict(Decimal)
     for line in doc["lines"]:
         nets[line["rate"]] += Decimal(line["net"])
@@ -101,7 +144,7 @@ def write_xml(doc, path):
     add(fa, "P_15", doc["gross"])
     ann = add(fa, "Adnotacje")
     for key in ("P_16", "P_17", "P_18", "P_18A"):
-        add(ann, key, "2")
+        add(ann, key, "1" if key in doc.get("procedures", []) else "2")
     add(add(ann, "Zwolnienie"), "P_19N", "1")
     add(add(ann, "NoweSrodkiTransportu"), "P_22N", "1")
     add(ann, "P_23", "2")
@@ -143,12 +186,12 @@ def write_pdf(doc, path, layout="easy"):
     line(40, 802, "SYNTHETIC / NOT FOR ACCOUNTING", 10, True)
     if layout == "easy":
         line(40, 760, "FAKTURA " + doc["number"], 17, True)
-        line(40, 735, "Data wystawienia: " + doc["issue_date"])
+        line(40, 735, "Data wystawienia: " + (doc["issue_date"] or ""))
         parties(40, 700, "Sprzedawca", "seller")
         parties(40, 625, "Nabywca", "buyer")
         items(530)
         for i, (label, key) in enumerate((("Netto", "net"), ("VAT", "vat"), ("Brutto", "gross"))):
-            line(40, 350-i*25, f"{label}: {doc[key]} PLN", bold=key=="gross")
+            line(40, 350-i*25, f"{label}: {doc[key]} {doc['currency']}", bold=key=="gross")
     elif layout == "columns":
         line(40, 765, "DOKUMENT SPRZEDAZY", 18, True)
         line(40, 730, "Kwota brutto: " + doc["gross"] + " PLN", 20, True)
@@ -178,7 +221,7 @@ def write_pdf(doc, path, layout="easy"):
         line(55, 600, "PLN | Do zaplaty: "+doc["gross"], 16, True)
         line(40, 550, "Bez podatku / "+doc["net"]+"    Podatek / "+doc["vat"])
         items(495)
-    line(40, 75, "Rodzaj: " + doc["kind"] + " | Waluta: PLN")
+    line(40, 75, "Rodzaj: " + doc["kind"] + " | Waluta: " + doc["currency"])
     c.showPage()
     c.save()
     # Strip optional timestamp metadata; keep only synthetic document information.
@@ -195,26 +238,63 @@ def write_truth(folder, docs):
     (folder / "truth.jsonl").write_text("".join(json.dumps(d, sort_keys=True, ensure_ascii=False)+"\n" for d in docs), encoding="utf-8")
 
 
-def generate(output=Path("out/generated"), config=None):
+def generate(output=Path("out/generated"), config=None, *, with_errors=True):
     cfg = config or json.loads(CONFIG.read_text())
     rng = random.Random(cfg["seed"])
     batches = [(f"demo/{month}", month, cfg["demo_count_per_month"], "DEMO") for month in cfg["demo_months"]]
+    if with_errors:
+        batches.append(("measurement-prior", cfg["measurement_prior_month"], 5, "PRIOR"))
     batches.append(("measurement", cfg["measurement_month"], cfg["measurement_count"], "MEASURE"))
     counts = []
+    prior = {}
     for batch, month, count, label in batches:
         folder = output / batch
         folder.mkdir(parents=True, exist_ok=True)
+        # Only remove generated fixture files, never unrelated files or registry.
+        for pattern in ("invoice-*.xml", "invoice-*.pdf"):
+            for path in folder.glob(pattern):
+                path.unlink()
         docs = []
         for i in range(count):
-            doc = inject_error(build_invoice(rng, month, i+1, label))
+            doc = build_invoice(rng, month, i+1, label)
+            if with_errors:
+                # All lines of a sample use one category; mix categories across invoices.
+                for j, line in enumerate(doc["lines"]):
+                    line["description"] = ITEMS[i % len(ITEMS)] + f" {j+1:02}"
+            error = None
+            if with_errors and label in {"DEMO", "MEASURE"}:
+                repetitions = 5 if label == "MEASURE" else 1
+                offset = i - 5
+                if 0 <= offset < len(ERRORS) * repetitions:
+                    error = ERRORS[offset % len(ERRORS)]
+                    if error == "duplicate_previous" and label not in prior:
+                        error = None
+            original = None
+            if error == "duplicate_batch":
+                original = docs[(i - 5) // len(ERRORS)]
+            elif error == "duplicate_previous":
+                original = prior[label][(i - 5) // len(ERRORS)]
+            doc = inject_error(doc, error, original, i // len(ERRORS))
             stem = f"invoice-{i+1:03}"
             doc["files"] = [stem+".xml"]
             write_xml(doc, folder / doc["files"][0])
-            if i % cfg["pdf_every"] == 0:
+            if i % cfg["pdf_every"] == 0 or error == "duplicate_xml_pdf":
                 doc["files"].append(stem+".pdf")
                 write_pdf(doc, folder / doc["files"][-1])
+            # PDF alternatives are standalone fixtures except explicitly designated
+            # cross-format duplicate inputs. XML remains the primary representation.
+            doc["file_expected"] = {f: doc["expected"] for f in doc["files"]}
+            doc["file_errors"] = {f: list(doc["errors"]) for f in doc["files"]}
+            if error == "duplicate_xml_pdf":
+                doc["file_expected"][doc["files"][0]] = "ready"
+                doc["file_errors"][doc["files"][0]] = []
+                doc["file_expected"][doc["files"][1]] = "exception"
             docs.append(doc)
         write_truth(folder, docs)
+        if label == "DEMO":
+            prior[label] = docs[:5]
+        elif label == "PRIOR":
+            prior["MEASURE"] = docs[:5]
         counts.append((batch, len(docs), sum(len(d["files"])-1 for d in docs)))
     return counts
 

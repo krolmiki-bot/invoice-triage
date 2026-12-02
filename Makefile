@@ -13,3 +13,6 @@ test:
 	$(PY) -m pytest -q -rs --basetemp=.cache/pytest-tmp
 schema:
 	$(PY) -m invoice_triage.schema
+.PHONY: eval
+eval:
+	$(PY) -m invoice_triage.evaluation

@@ -1,0 +1,7 @@
+{
+  "categories": ["10 - zakup towarów i materiałów", "13 - pozostałe wydatki"],
+  "keywords": {
+    "10 - zakup towarów i materiałów": ["goods"],
+    "13 - pozostałe wydatki": ["consulting service", "fuel", "electricity"]
+  }
+}

@@ -16,7 +16,7 @@ from invoice_triage.xml_reader import ReadError, read_xml
 @pytest.fixture(scope="module")
 def generated(tmp_path_factory):
     root = tmp_path_factory.mktemp("generated")
-    counts = generate(root)
+    counts = generate(root, with_errors=False)
     return root, counts
 
 
@@ -31,7 +31,7 @@ def check_nip(nip):
 
 def test_repeatable(generated, tmp_path):
     root, counts = generated
-    assert generate(tmp_path) == counts
+    assert generate(tmp_path, with_errors=False) == counts
     assert folder_digest(root, {".xml", ".jsonl"}) == folder_digest(tmp_path, {".xml", ".jsonl"})
     assert folder_digest(root) == folder_digest(tmp_path)
 
@@ -178,7 +178,8 @@ def test_reader_isolation():
                                ("data/hard", "hard.sha256", "hard-"))
                 assert node.value.lower() not in {"columns", "ledger", "boxed"}
             if isinstance(node, ast.ImportFrom) and node.module and node.module.endswith("generator"):
-                assert source.name == "demo.py" and [x.name for x in node.names] == ["generate"]
+                assert source.name in {"demo.py", "evaluation.py"}
+                assert set(x.name for x in node.names) <= {"generate", "ERRORS"}
 
 
 def test_pdf_text_layer(generated):

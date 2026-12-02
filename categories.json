@@ -1,0 +1,9 @@
+{
+  "categories": ["towary", "usługi", "paliwo", "media"],
+  "keywords": {
+    "towary": ["goods"],
+    "usługi": ["consulting service"],
+    "paliwo": ["fuel"],
+    "media": ["electricity"]
+  }
+}

@@ -26,3 +26,15 @@ License claims checked against upstream documentation and installed package meta
 Generated PDFs omit optional date metadata to avoid timestamp noise; the
 page content, extracted text and truth were checked unchanged during the
 initial freeze. The final frozen checksum is the one committed in this repo.
+
+## Triage decisions
+
+| Decision | Rationale and trade-off |
+|---|---|
+| Configurable absolute tolerance (PLN 0.01) | Allow one cent of difference; a greater difference queues the document. No adjustment of extracted amounts. |
+| Seller NIP + normalized invoice number | Strip spaces/hyphens from NIP, collapse whitespace and casefold the number. This is deliberately conservative; distinct numbering conventions can collide. |
+| Chronological, one batch per month per client | Store observed valid identities, even when another check fails. Earlier months count as history; same-month identities are recomputed in memory on each full rerun. Do not share the registry across clients or process partial batches independently. |
+| Unknown category = ? | Only configured categories are allowed; ambiguous or unmatched descriptions go to review. |
+| Separate per-file truth from routing | The evaluator can count specific error detection without allowing rule code to read injected labels or generated filenames. |
+| PDF format not interpreted in stage B | Queue as unsupported, and leave an explicit expected-failure test for XML/PDF duplicate identity checks. |
+| Map output columns and neutralize formula prefixes | A client can rename/select output fields; CSV strings starting with formula characters receive an apostrophe for safer spreadsheet viewing. |

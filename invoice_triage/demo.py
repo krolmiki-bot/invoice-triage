@@ -1,5 +1,9 @@
-"""Offline extraction demonstration (not validation)."""
+"""Offline triage demonstration."""
 from pathlib import Path
+import json
+
+from .pipeline import process_batch, write_outputs
+from .registry import Registry
 
 from .generator import generate
 from .xml_reader import ReadError, read_xml
@@ -25,8 +29,27 @@ def display(paths):
 
 def main():
     generate()
+    cfg = json.loads(Path("config.json").read_text())
+    categories = json.loads(Path(cfg["categories"]).read_text())
+    mapping = json.loads(Path(cfg["mapping"]).read_text())
     root = Path("out/generated/demo")
-    display(sorted(root.glob("*/*.xml")))
+    outcomes = []
+    with Registry(Path(cfg["registry"])) as registry:
+        print("Miesiąc | Wejścia | Gotowe | Wyjątki")
+        for month in cfg["demo_months"]:
+            batch = root / month
+            paths = [p for p in batch.iterdir() if p.suffix.lower() in {".xml", ".pdf"}]
+            results = process_batch(paths, month, registry, cfg, categories)
+            ready = sum(x.ready for x in results)
+            print(f"{month} | {len(results)} | {ready} | {len(results)-ready}")
+            outcomes.extend(results)
+    for item in outcomes:
+        if not item.ready:
+            print(f"{item.file}: " + " ".join(reason.message for reason in item.reasons))
+    ready = sum(x.ready for x in outcomes)
+    print(f"Łącznie: {len(outcomes)} = {ready} gotowych + {len(outcomes)-ready} wyjątków")
+    write_outputs(outcomes, mapping)
+    print("CSV: out/gotowe.csv, out/wyjatki.csv")
 
 
 if __name__ == "__main__":
