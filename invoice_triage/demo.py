@@ -1,9 +1,11 @@
 """Offline triage demonstration."""
+from argparse import ArgumentParser
 from pathlib import Path
 import json
 
 from .pipeline import process_batch, write_outputs
 from .registry import Registry
+from .llm import enabled_model
 
 from .generator import generate
 from .xml_reader import ReadError, read_xml
@@ -28,6 +30,14 @@ def display(paths):
 
 
 def main():
+    parser = ArgumentParser(description="Synthetic invoice triage demo")
+    parser.add_argument("--model-category", action="store_true")
+    args = parser.parse_args()
+    model = None
+    if args.model_category:
+        model = enabled_model(json.loads(Path("model.example.json").read_text()))
+        if model is None:
+            print("Model category: not enabled (ANTHROPIC_API_KEY unavailable); using rules.")
     generate()
     cfg = json.loads(Path("config.json").read_text())
     categories = json.loads(Path(cfg["categories"]).read_text())
@@ -39,7 +49,7 @@ def main():
         for month in cfg["demo_months"]:
             batch = root / month
             paths = [p for p in batch.iterdir() if p.suffix.lower() in {".xml", ".pdf"}]
-            results = process_batch(paths, month, registry, cfg, categories)
+            results = process_batch(paths, month, registry, cfg, categories, model=model, use_model_pdf=False)
             ready = sum(x.ready for x in results)
             print(f"{month} | {len(results)} | {ready} | {len(results)-ready}")
             outcomes.extend(results)
@@ -54,6 +64,8 @@ def main():
     print(f"Łącznie: {len(outcomes)} = {ready} gotowych + {len(outcomes)-ready} wyjątków")
     write_outputs(outcomes, mapping)
     print("CSV: out/gotowe.csv, out/wyjatki.csv")
+    if model is not None:
+        print(json.dumps(model.summary(), indent=2))
 
 
 if __name__ == "__main__":

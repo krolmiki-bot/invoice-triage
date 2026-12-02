@@ -1,0 +1,9 @@
+{
+  "model": "claude-sonnet-4-6",
+  "input_usd_per_million": 3,
+  "output_usd_per_million": 15,
+  "pricing_date": "2026-12-02",
+  "pricing_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "category_threshold": 0.85,
+  "max_calls": 600
+}

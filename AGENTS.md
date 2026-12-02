@@ -29,3 +29,15 @@ calls or publish artifacts without explicit permission.
 
 Rules and registry must never consume truth or identify invoices by filename.
 Evaluation may load truth only after routing; explicit paired scenarios may then be assembled without passing truth to the pipeline.
+
+## Optional model and agents
+
+- `make eval-llm`: explicitly opt in to the model variant using ANTHROPIC_API_KEY;
+  without it the command reports not measured. Never run it with a key without
+  authorization. Its output stays in out/, separate from baseline results.
+- `make cost-estimate`: offline token/cost scenario; no API connection.
+- `add-check`: add validation with paired synthetic tests and versioned results.
+- `configure-office`: use a closed category list and custom CSV mapping.
+- `exception-explainer`: draft a Polish exception message from out/wyjatki.csv;
+  write only out/wiadomosc-do-klienta.md and never send it.
+- `make demo-llm`: explicit opt-in for category proposals only, retaining local PDF rules.

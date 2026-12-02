@@ -1,11 +1,15 @@
 # Invoice Triage
 
-A local invoice triage prototype for accounting teams: check monthly purchase
+A local invoice triage prototype for accounting offices: check monthly purchase
 invoices, export clean records and explain why other documents need review.
 
 ```mermaid
 flowchart LR
     A[Monthly documents] --> B[XML / PDF text readers]
+    A -. opt-in PDF text .-> M[Model JSON extraction]
+    M --> C
+    C -. unresolved descriptions .-> K[Model category proposals]
+    K --> C
     B --> C[Decimal checks + category rules]
     R[(Local SQLite registry)] <--> C
     C --> D[Ready CSV]
@@ -28,53 +32,34 @@ make eval
 
 Python 3.11 required. Setup downloads pinned dependencies. Demo, evaluation
 and `make test` run locally afterward without a network connection, API key
-or paid service. Run time for the demo is below one minute on the measured
-machine. Inputs are regenerated under `out/generated/`.
+or paid service. The demo runs in under one minute on the measured machine. Inputs are regenerated under `out/generated/`.
 
 ## What it does
 
-The demo processes two monthly batches for one fictional buyer. Every supplied
-XML or PDF is routed exactly once. `out/gotowe.csv` contains records that pass
-the supported checks; `out/wyjatki.csv` lists the file, invoice number, supplier
-and Polish reasons for review, including duplicate invoices from the prior
-month. PDF text is extracted with field-level confidence; missing or uncertain values
-are queued rather than guessed. An XML/PDF pair is recognized as a duplicate. These outputs do not
-post transactions or establish tax compliance.
+The demo routes two monthly batches for one fictional buyer exactly once per input.
+`out/gotowe.csv` contains records passing supported checks; `out/wyjatki.csv`
+lists document, supplier and Polish reasons for review, including prior-month
+and cross-format duplicates. Neither output posts transactions.
 
 ## How it works
 
-- Decimal checks compare independent document and line totals, VAT rates and
-  amounts, with a configurable PLN 0.01 absolute tolerance.
-- The bounded XML reader rejects DTDs and entity declarations, disables external
-  resource resolution and preserves missing values.
-- PDF labels and value formats establish high, low or missing confidence.
-  Ambiguities are not resolved by guessing. Declared line VAT and rate totals
-  are cross-checked; required special-procedure annotations trigger review.
-  Absence of annotations is accepted only with complete supported extraction.
-- A SQLite registry detects repeated seller NIP + normalized invoice number
-  across earlier months. Same-month reruns check the supplied batch afresh.
-- `categories.json` defines a closed list and keyword rules. Unknown or
-  conflicting categories produce `?` and go to review; a second example uses
-  KPiR columns. `mapping.example.json` maps CSV headings to extracted fields.
-- Seeded synthetic documents and truth are separate from the checking pipeline.
-  Evaluation loads truth after routing; explicit cross-format pairs are
-  then tested separately. The difficult PDF set is frozen by SHA-256.
+- Independent Decimal checks compare line and document amounts and VAT rates; an absolute tolerance avoids rounding false alarms.
+- Bounded XML parsing rejects DTDs and entity declarations rather than resolving external resources.
+- Local PDF extraction uses field confidence; missing or conflicting values go to review. Declared line VAT and rate totals are checked; absence of procedure annotations requires complete supported extraction.
+- SQLite stores seller NIP + normalized invoice number across months; chronological processing and a client-specific registry are required.
+- `categories.json` contains the closed list and keyword rules; unresolved lines may get an opt-in model proposal, but the local allowlist and confidence threshold enforce `?` for uncertain or invalid results.
+- `categories.kpir.example.json` illustrates KPiR categories; `mapping.example.json` maps CSV headings. Synthetic truth is separate from routing, and difficult PDFs are frozen by SHA-256.
 
 FA(3) is the official structured invoice template from February 2026.
 The [official XSD](https://crd.gov.pl/wzor/2025/06/25/13775/schemat.xsd)
-and its dependencies are not redistributed: their redistribution terms were
-not confirmed. Run `make schema` once (network required), then `make test`
-to validate the error-free baseline XML locally. Deliberately malformed fixtures
-are tested separately. Without the cached files, the schema
-test explicitly skips; all other tests still run.
+is not redistributed (terms not confirmed). Run `make schema` to fetch it
+(network required); `make test` checks error-free XML against cached XSD or explicitly skips that test.
 
-According to the [Ministry of Finance schedule](https://podatki.gov.pl/aktualnosci/ostatni-etap-wdrozenia-ksef-zmiany-od-1-stycznia-2027-r)
-(checked 2026-12-02), mandatory KSeF issuance began on 1 February 2026
-for taxpayers with 2024 VAT-inclusive sales above PLN 200 million,
-followed by most remaining taxpayers on 1 April 2026. The transition
-for the smallest businesses (monthly invoiced sales up to PLN 10,000 gross)
-and certain cash-register invoices ends on 1 January 2027.
-Statutory exceptions still apply; this is context, not tax advice.
+[Ministry of Finance schedule](https://podatki.gov.pl/aktualnosci/ostatni-etap-wdrozenia-ksef-zmiany-od-1-stycznia-2027-r)
+(checked 2026-12-02): KSeF issuance began 1 February 2026 for taxpayers with
+2024 VAT-inclusive sales above PLN 200 million, then most others 1 April 2026.
+The transition for monthly invoiced sales up to PLN 10,000 gross and certain
+cash-register invoices ends 1 January 2027; statutory exceptions apply.
 
 ## Results
 
@@ -108,44 +93,69 @@ Statutory exceptions still apply; this is context, not tax advice.
 | C1 (code e428edf) | 0/30 | 48/48 | 0/78 | 0/30 |
 | C2 (code 829f05c) | 0/30 | 3/48 | 45/78 | 0/30 |
 
-C2 was developed after observing the aggregate C1 result, so its difficult
-PDF result is weaker evidence than C1; it remains unchanged. Easy PDFs now
-include declared line VAT, totals by rate, and applicable special procedure
-annotations. Three good easy PDFs are queued because XML-only duplicate
-context is processed before PDFs. No deliberately injected errors exist in the
-difficult cohort (0/0 is not evidence of successful error detection).
+C2 followed observation of aggregate C1 results, so its difficult result is weaker evidence.
+Three good easy PDFs are queued because XML-only duplicate context comes first.
+No injected errors exist in the difficult cohort: 0/0 is not evidence of detection.
 
-Reproduce: `make eval` writes `results/evaluation.json` and
-`results/evaluation.md`. XML-only documents and earlier-month XML provide
-context for easy PDF alternatives; explicit XML/PDF pairs are measured
-separately. Context documents do not enter the PDF denominator. The demo
-deliberately supplies both representations together. The first C1 and C2
-difficult aggregates are preserved separately in
-`results/difficult-evaluation-c1.json` and `results/difficult-evaluation-c2.json`.
-Subsequent invocations reuse them; an independent reviewer can delete the C2
-aggregate in their own checkout to repeat that frozen-reader measurement.
-To independently reproduce C1, use commit `e428edf`.
-Do not tune on the held-out set.
+Reproduce: `make eval` writes `results/evaluation.json` and `results/evaluation.md`.
+XML-only and prior-month XML supply context but do not enter PDF denominators;
+explicit cross-format pairs are measured separately. Demo supplies both representations.
+The two difficult aggregates (`results/difficult-evaluation-c1.json`, `results/difficult-evaluation-c2.json`) are preserved.
+An independent reviewer can delete the C2 snapshot in a separate checkout to remeasure;
+C1 uses code `e428edf`. Never tune on the held-out set.
+Measured on Apple Silicon Mac (2026-12-02); category keywords reflect synthetic descriptions.
 
-Measured locally on an Apple Silicon Mac (2026-12-02).
-The synthetic categories use recognizable keywords, not representative
-business descriptions.
+| Variant | Measured results |
+|---|---|
+| With model (XML categories, easy and difficult PDF extraction) | Not yet measured |
+
+`make eval-llm` requires an explicitly supplied ANTHROPIC_API_KEY environment
+variable; without it, the command reports no measurement and exits successfully.
+Results and API-reported token usage go to `out/model-evaluation.json` and
+`out/model-evaluation.md`, never overwriting the frozen baseline.
+`make demo-llm` enables only category proposals, keeping local PDF rules.
+`make cost-estimate` (offline) estimates **$8.52 USD** for the evaluation:
+113 PDF requests plus a scenario of 452 unresolved line category requests,
+236,840 estimated input tokens and 520,704 maximum output tokens in that
+scenario. The estimator uses UTF-8 JSON bytes / 3, rounded up, plus 100
+framing tokens per call; assumes four unresolved 120-character descriptions
+per PDF and maximum output lengths. This is not a measurement or a spending
+guarantee. Configuration, a 600-call ceiling and [dated pricing](https://platform.claude.com/docs/en/about-claude/pricing)
+are in `model.example.json` (Claude Sonnet 4.6; 2026-12-02).
+
+## Data and AI
+
+Default commands send nothing off-device after setup. Explicit model commands
+send PDF text or unresolved item descriptions and the allowed category list
+to the API provider. All bundled examples are synthetic; for real client
+documents an accounting office needs a data processing agreement with the
+provider and a privacy/security review before enabling this path.
+
+## Working with agents
+
+- `add-check`: invoke the skill to add a rule, synthetic error and paired tests.
+- `configure-office`: invoke the skill to adapt categories and CSV mapping.
+- `exception-explainer`: ask the agent to read the demo exceptions and draft
+  a Polish client message in out/wiadomosc-do-klienta.md; it sends nothing.
 
 ## Limits
 
 - Synthetic data only; never submit these documents to a real accounting or
-  tax system. Artificial NIPs are checksum-generated or intentionally invalid; they are not registry verified.
+  tax system. Artificial NIPs are checksum-generated or intentionally invalid, not registry verified.
 - No OCR for scans or photos. PDF labels, tables and layouts outside the
   supported patterns need manual review; no inferred line VAT. An absent
   procedure annotation is accepted only with complete supported text extraction;
   an invoice missing a legally required annotation can still be wrong.
 - No KSeF API integration; files are local fixtures, not issued KSeF invoices.
 - No VAT whitelist lookup or VAT deduction-limit verification.
-- No tax advice, posting or AI yet. The rules cover only the supported synthetic
+- No tax advice or posting. The rules cover only the supported synthetic
   invoice subset; line VAT must be present. Duplicate checks assume chronological
   processing of one monthly batch per client and a client-specific registry.
+  Difficult PDFs remain 0/30 untouched; no injected errors in that cohort.
+- The model path is tested with a stub, not a live API. Literal text matching
+  cannot establish correct field attribution; model confidence is not calibrated.
   Real-document use would require representative validation, access controls,
   privacy review and independent testing.
 
-Code and synthetic fixtures: MIT. Built using coding agents; tested locally.
-Independent review and live CI verification are pending.
+Code and synthetic fixtures: MIT (bundled font: SIL OFL). Built with coding agents,
+locally tested and independently reviewed through stage C; stage D review and CI pending.

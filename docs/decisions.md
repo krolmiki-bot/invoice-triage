@@ -42,3 +42,19 @@ initial freeze. The final frozen checksum is the one committed in this repo.
 | Polish PDF glyph coverage | Bundle [Lato Regular](https://github.com/google/fonts/tree/main/ofl/lato) under SIL OFL 1.1 with the original license in data/fonts/OFL.txt; it preserves Polish annotations in offline generated PDFs. SHA-256 d636e4683231f931eda222d588e944d082bfd3bdba02f928bee461c0f185b251. |
 | Held-out measurement | Commit reader and routing before first measurement. Preserve the first difficult PDF aggregate. C2 fixes the easy layout and reader after observing C1 aggregate; its held-out result is weaker evidence than C1. Do not tune on difficult layouts or per-file outcomes. |
 | Map output columns and neutralize formula prefixes | A client can rename/select output fields; CSV strings starting with formula characters receive an apostrophe for safer spreadsheet viewing. |
+
+## Model proposals
+
+The optional synchronous Messages API uses a JSON schema and an injected
+transport. Closed-list category membership and a configurable self-reported
+confidence threshold are enforced locally; mixed categories remain unresolved.
+PDF fields missing literal support are dropped, not reconstructed. Literal
+presence alone does not prove semantic attribution, and the model can miss a
+procedure annotation. Measure on synthetic fixtures before considering use.
+
+The dated pricing and call ceiling live in model.example.json. The offline
+estimator uses actual PDF prompt lengths plus a scenario of unresolved lines
+and maximum output sizes, not a tokenizer or a hard cost guarantee. Token
+usage returned by the provider is accounted for; failed or interrupted calls
+may have unreported charges. No automatic retries. Structured output contract:
+https://platform.claude.com/docs/en/build-with-claude/structured-outputs

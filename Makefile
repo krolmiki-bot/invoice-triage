@@ -16,3 +16,11 @@ schema:
 .PHONY: eval
 eval:
 	$(PY) -m invoice_triage.evaluation
+.PHONY: eval-llm cost-estimate
+eval-llm:
+	$(PY) -m invoice_triage.model_evaluation
+cost-estimate:
+	$(PY) -m invoice_triage.estimate
+.PHONY: demo-llm
+demo-llm:
+	$(PY) -m invoice_triage.demo --model-category

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .categories import categorize
 from .models import Invoice
+from .model_pdf import read_model_pdf
 from .pdf_reader import read_pdf
 from .rules import Reason, identity, validate
 from .xml_reader import ReadError, read_xml
@@ -23,7 +24,7 @@ class Outcome:
         return not self.reasons
 
 
-def process_batch(paths, month, registry, config, categories):
+def process_batch(paths, month, registry, config, categories, *, model=None, use_model_pdf=True):
     outcomes = []
     seen = {}
     for path in sorted(paths, key=lambda p: (p.suffix.lower() != ".xml", p.name)):
@@ -35,13 +36,13 @@ def process_batch(paths, month, registry, config, categories):
             reasons.append(Reason("unsupported_format", "Odczyt tego formatu nie jest jeszcze obsługiwany."))
         else:
             try:
-                invoice = read_xml(path) if path.suffix.lower() == ".xml" else read_pdf(path)
+                invoice = read_xml(path) if path.suffix.lower() == ".xml" else (read_model_pdf(path, model) if model is not None and use_model_pdf else read_pdf(path))
             except (ReadError, OSError) as exc:
                 message = str(exc) if isinstance(exc, ReadError) else "Nie można odczytać pliku."
                 reasons.append(Reason("read_error", message.rstrip(".") + "."))
         if invoice is not None:
             reasons.extend(validate(invoice, month, config["buyer_nip"], Decimal(config["tolerance"])))
-            category = categorize(invoice, categories)
+            category = categorize(invoice, categories, model)
             if category == "?":
                 reasons.append(Reason("unknown_category", "Kategoria nieustalona."))
             key = identity(invoice)

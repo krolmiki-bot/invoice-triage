@@ -33,3 +33,14 @@ Default generation includes errors. Baseline tests call generation with
 `with_errors=False` to exercise valid XML and official schema conformance.
 The generators' outputs go under ignored `out/`. This includes SQLite files;
 the measured JSON contains aggregate counts only.
+
+## Explicit model variant
+
+The offline demo and baseline evaluation never inspect API credentials.
+The separate model evaluation passes an injected client to the same batch
+pipeline. XML extraction is unchanged; an independent PDF text-to-JSON
+reader is selected for PDF inputs. Unknown line categories may be proposed
+by the client using only the item description and the configured category list.
+The same local checks decide routing. Unavailable or incomplete API responses
+fail closed; model output is not a posting instruction. Model measurements
+and reported token usage are written separately under out/.
