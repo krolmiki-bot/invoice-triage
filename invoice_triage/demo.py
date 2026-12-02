@@ -45,7 +45,11 @@ def main():
             outcomes.extend(results)
     for item in outcomes:
         if not item.ready:
-            print(f"{item.file}: " + " ".join(reason.message for reason in item.reasons))
+            reasons = sorted(item.reasons, key=lambda reason: not reason.code.startswith("duplicate_"))
+            summary = " ".join(reason.message for reason in reasons[:2])
+            if len(reasons) > 2:
+                summary += f" (+{len(reasons)-2} więcej w out/wyjatki.csv)"
+            print(f"{item.file}: {summary}")
     ready = sum(x.ready for x in outcomes)
     print(f"Łącznie: {len(outcomes)} = {ready} gotowych + {len(outcomes)-ready} wyjątków")
     write_outputs(outcomes, mapping)

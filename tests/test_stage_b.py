@@ -115,7 +115,8 @@ def test_registry_and_counts(fixtures, tmp_path):
         bad.write_text("<not-an-invoice/>")
         pdf = next((root / "demo" / months[1]).glob("*.pdf"))
         extras = process_batch([bad, pdf], months[1], registry, cfg, cats)
-        assert all(not item.ready and item.reasons for item in extras)
+        assert not extras[0].ready and extras[0].reasons
+        assert len(extras) == 2 and extras[1].invoice is not None
     all_outcomes = first + second + extras
     mapping = json.loads(Path(cfg["mapping"]).read_text())
     write_outputs(all_outcomes, mapping, tmp_path)

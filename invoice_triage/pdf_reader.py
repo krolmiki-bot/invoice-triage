@@ -118,11 +118,35 @@ def read_pdf(path: Path) -> Invoice:
                 lines = []
     confidence["lines"] = ("high" if lines and all(line.vat is not None for line in lines)
                            else "low" if lines else "missing")
-    procedures = tuple(labels(r"(?:Procedura VAT|VAT procedure)"))
-    # No inference of absence of special procedures from an unrecognised document.
+    # Independent declared totals by rate, not inferred from line arithmetic.
+    nets, vats = {}, {}
+    rate_rows = [row for row in rows if re.match(r"Stawka\s", row, re.I)]
+    rate_valid = bool(rate_rows)
+    for row in rate_rows:
+        match = re.fullmatch(rf"Stawka (\d+|0 KR): Netto ({AMOUNT}) VAT ({AMOUNT})", row, re.I)
+        if not match or match.group(1) in nets:
+            rate_valid = False
+            continue
+        rate, rate_net, rate_vat = match.groups()
+        nets[rate] = decimal(rate_net)
+        vats[rate] = decimal(rate_vat)
+    rate_valid = rate_valid and set(nets) == {line.rate for line in lines}
+    confidence["rate_totals"] = "high" if rate_valid else "low" if rate_rows else "missing"
+
+    annotations = labels(r"(?:Procedura VAT|VAT procedure)")
+    phrases = ("odwrotne obciążenie", "mechanizm podzielonej płatności",
+               "procedura marży", "metoda kasowa", "samofakturowanie")
+    for row in rows:
+        for phrase in phrases:
+            if phrase in row.casefold():
+                annotations.append(row)
+                break
+    procedures = tuple(dict.fromkeys(value for value in annotations if value.casefold() != "none"))
+    # Statutory annotations are required when applicable. Only infer absence
+    # when the other required fields, including the rate table, are unambiguous.
+    complete = all(value == "high" for value in confidence.values()) and not any(char in text for char in ("\x00", "\ufffd"))
     confidence["procedures"] = ("high" if procedures and all(procedures) else
-                                "low" if procedures else "missing")
-    if procedures == ("none",):
-        procedures = ()
+                                "high" if not annotations and complete else
+                                "high" if annotations == ["none"] else "low" if annotations else "missing")
     return Invoice(number, issue_date, seller, seller_nip, buyer, buyer_nip,
-                   net, vat, gross, currency, kind, {}, {}, tuple(lines), procedures, confidence)
+                   net, vat, gross, currency, kind, nets, vats, tuple(lines), procedures, confidence)

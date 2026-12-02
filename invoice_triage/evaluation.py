@@ -100,8 +100,8 @@ def evaluate_difficult(folder, cfg, categories):
 
 
 def render(results):
-    groups = ("XML", "Easy PDF", "Difficult PDF")
-    lines = ["| Metric | " + " | ".join(groups) + " |", "|---|---:|---:|---:|"]
+    groups = ("XML", "Easy PDF", "Difficult PDF C1 (e428edf)", "Difficult PDF C2")
+    lines = ["| Metric | " + " | ".join(groups) + " |", "|---|" + "---:|" * len(groups)]
     def fmt(m):
         return f"{m['count']}/{m['denominator']} ({m['percent']}%)" if m["denominator"] else "0/0 (n/a)"
     for key, title in (("bad_in_ready", "Bad documents in ready"), ("good_in_exceptions", "Good documents unnecessarily queued"),
@@ -125,14 +125,15 @@ def main():
     # Stage C measures the held-out set once; subsequent commands replay its
     # aggregate snapshot without reopening documents. Independent reviewers can
     # explicitly remeasure by removing the snapshot in their own checkout.
-    snapshot = output / "difficult-evaluation.json"
+    snapshot = output / "difficult-evaluation-c2.json"
     if snapshot.exists():
         difficult = json.loads(snapshot.read_text())
     else:
         difficult = evaluate_difficult(Path("data/hard"), cfg, categories)
         snapshot.write_text(json.dumps(difficult, indent=2) + "\n")
     results = {"XML": evaluate(root, cfg, categories), "Easy PDF": evaluate_easy(root, cfg, categories),
-               "Difficult PDF": difficult}
+               "Difficult PDF C1 (e428edf)": json.loads((output / "difficult-evaluation-c1.json").read_text()),
+               "Difficult PDF C2": difficult}
     (output / "evaluation.json").write_text(json.dumps(results, indent=2) + "\n")
     table = render(results)
     (output / "evaluation.md").write_text(table)

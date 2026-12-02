@@ -5,7 +5,7 @@ Run from the repository root with Python 3.11.
 - `make setup`: install pinned dependencies in the project virtual environment.
 - `make generate`: rebuild synthetic demo and measurement fixtures in `out/generated/`.
 - `make demo`: offline triage, SQLite registry and CSV outputs for two demo months.
-- `make eval`: measure XML and easy PDFs with prior-month context; report the frozen difficult PDF measurement; writes JSON and Markdown.
+- `make eval`: measure XML and easy PDFs with prior-month context; report the frozen C1 and C2 difficult PDF measurements; writes JSON and Markdown.
 - `make test`: offline regression tests; optional cached schema validation.
 - `make schema`: explicitly fetch the official FA(3) XSD and its dependencies.
 - `.venv/bin/ruff check .`: lint.

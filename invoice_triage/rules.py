@@ -44,7 +44,7 @@ def validate(inv: Invoice, month: str, buyer_nip: str, tolerance: Decimal):
     names = {"number": "numeru", "issue_date": "daty wystawienia", "seller": "nazwy sprzedawcy",
              "buyer": "nazwy nabywcy", "seller_nip": "NIP sprzedawcy", "buyer_nip": "NIP nabywcy",
              "net": "kwoty netto", "vat": "kwoty VAT", "gross": "kwoty brutto", "currency": "waluty",
-             "kind": "rodzaju dokumentu", "lines": "kwot i stawek pozycji", "procedures": "procedur VAT"}
+             "kind": "rodzaju dokumentu", "lines": "kwot i stawek pozycji", "rate_totals": "sum według stawek VAT", "procedures": "procedur VAT"}
     if inv.confidence:
         for field, label in names.items():
             if inv.confidence.get(field) != "high":
@@ -84,6 +84,17 @@ def validate(inv: Invoice, month: str, buyer_nip: str, tolerance: Decimal):
                    for line in inv.lines]
         compare("bad_sum", "Suma pozycji brutto a dokument",
                 sum(amounts, Decimal(0)) if None not in amounts else None, inv.gross)
+    if inv.confidence and inv.confidence.get("rate_totals") == "high":
+        for rate, declared_net in inv.net_by_field.items():
+            group = [line for line in inv.lines if line.rate == rate]
+            compare("bad_sum", f"Netto pozycji dla stawki {rate} a podsumowanie",
+                    sum((line.net for line in group), Decimal(0)) if all(line.net is not None for line in group) else None,
+                    declared_net)
+            compare("bad_vat", f"VAT pozycji dla stawki {rate} a podsumowanie",
+                    sum((line.vat for line in group), Decimal(0)) if all(line.vat is not None for line in group) else None,
+                    inv.vat_by_field.get(rate))
+        compare("bad_sum", "Suma netto według stawek a dokument", sum(inv.net_by_field.values(), Decimal(0)), inv.net)
+        compare("bad_vat", "Suma VAT według stawek a dokument", sum(inv.vat_by_field.values(), Decimal(0)), inv.vat)
     rates = {"23": Decimal(23), "8": Decimal(8), "5": Decimal(5), "0 KR": Decimal(0)}
     for line in inv.lines:
         if line.rate not in rates:

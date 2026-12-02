@@ -7,6 +7,7 @@ import pytest
 from reportlab.pdfgen import canvas
 
 from invoice_triage.generator import generate
+from invoice_triage.evaluation import evaluate_easy
 from invoice_triage.pdf_reader import read_pdf
 from invoice_triage.pipeline import process_batch
 from invoice_triage.registry import Registry
@@ -33,19 +34,22 @@ def test_easy_fields(tmp_path):
             for field in ("net", "vat", "gross"):
                 assert getattr(inv, field) == Decimal(row[field])
                 assert inv.confidence[field] == "high"
-            assert inv.confidence["lines"] == "low"
-            assert all(line.vat is None for line in inv.lines)
+            assert inv.confidence["lines"] == "high"
+            assert inv.confidence["rate_totals"] == "high"
+            assert inv.confidence["procedures"] == "high"
+            for line, expected in zip(inv.lines, row["lines"], strict=True):
+                assert line.vat == Decimal(expected["vat"])
+                assert line.net == Decimal(expected["net"])
+                assert line.rate == expected["rate"]
 
 
-def write_custom(path, gross_label, conflict=False, blank=False):
-    # Built-in Helvetica cannot represent Polish ł; use an embedded local font
-    # from ReportLab's own distribution, portable across clean environments.
+def write_custom(path, gross_label, conflict=False, blank=False, annotation=None, rate_total="23.00"):
+    # Use the bundled, licensed font with Polish glyph coverage.
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
-    import reportlab
-    pdfmetrics.registerFont(TTFont("TestVera", str(Path(reportlab.__file__).parent / "fonts/Vera.ttf")))
+    pdfmetrics.registerFont(TTFont("TestLato", str(Path("data/fonts/Lato-Regular.ttf"))))
     # drawString font defaults for the first page are set via Canvas initializer.
-    doc = canvas.Canvas(str(path), initialFontName="TestVera")
+    doc = canvas.Canvas(str(path), initialFontName="TestLato")
     if not blank:
         # Reordered labelled fields; two independently labelled columns.
         for y, left, right in [
@@ -53,13 +57,13 @@ def write_custom(path, gross_label, conflict=False, blank=False):
             (750, "Nabywca NIP: 9990001002", "Sprzedawca NIP: 9990000126"),
             (730, "Data wystawienia: 2026-09-08", "Numer faktury: TEST/CUSTOM"),
             (710, f"{gross_label}: 123.00 PLN", "Waluta: PLN"),
-            (690, "Rodzaj: VAT", "Procedura VAT: none"),
+            (690, "Rodzaj: VAT", annotation or ""),
         ]:
             doc.drawString(40, y, left)
             doc.drawString(310, y, right)
         for i, line in enumerate(["Item", "Qty Unit price Net VAT rate VAT amount",
                                   "Synthetic goods", "1 100.00 100.00 23 23.00",
-                                  "Netto: 100.00 PLN", "VAT: 23.00 PLN"]):
+                                  "Netto: 100.00 PLN", "VAT: 23.00 PLN", f"Stawka 23: Netto 100.00 VAT {rate_total}"]):
             doc.drawString(40, 650-i*20, line)
         if conflict:
             doc.drawString(40, 500, "Brutto: 124.00 PLN")
@@ -100,3 +104,33 @@ def test_no_generator_import():
     tree = ast.parse(Path("invoice_triage/pdf_reader.py").read_text())
     assert not any("generator" in ast.unparse(node) for node in ast.walk(tree)
                    if isinstance(node, (ast.Import, ast.ImportFrom)))
+
+@pytest.mark.parametrize("annotation", ["mechanizm podzielonej płatności", "odwrotne obciążenie", "procedura marży"])
+def test_special_annotation(tmp_path, annotation):
+    path = tmp_path / "special.pdf"
+    write_custom(path, "Suma", annotation=annotation)
+    cfg, cats = settings()
+    with Registry(tmp_path / "registry.sqlite") as registry:
+        result = process_batch([path], "2026-09", registry, cfg, cats)[0]
+    assert result.invoice.confidence["procedures"] == "high"
+    assert "unsupported_procedure" in {reason.code for reason in result.reasons}
+
+
+def test_rate_summary_discrepancy(tmp_path):
+    path = tmp_path / "bad-rate-total.pdf"
+    write_custom(path, "Suma", rate_total="24.00")
+    cfg, cats = settings()
+    with Registry(tmp_path / "registry.sqlite") as registry:
+        result = process_batch([path], "2026-09", registry, cfg, cats)[0]
+    assert "bad_vat" in {reason.code for reason in result.reasons}
+
+
+def test_easy_routing_targets(tmp_path):
+    cfg, cats = settings()
+    generate(tmp_path, cfg)
+    result = evaluate_easy(tmp_path, cfg, cats)
+    assert result["bad_in_ready"]["count"] == 0
+    assert result["good_in_exceptions"]["percent"] <= 20
+    for code in ("bad_vat", "unsupported_procedure"):
+        metric = result["errors"][code]
+        assert metric["detected"] == metric["total"] > 0

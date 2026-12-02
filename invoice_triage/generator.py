@@ -189,9 +189,27 @@ def write_pdf(doc, path, layout="easy"):
         line(40, 735, "Data wystawienia: " + (doc["issue_date"] or ""))
         parties(40, 700, "Sprzedawca", "seller")
         parties(40, 625, "Nabywca", "buyer")
-        items(530)
+        # Easy layout only: retain reported VAT, not a computed replacement.
+        line(40, 530, "Item", bold=True)
+        line(210, 530, "Qty Unit price Net VAT rate VAT amount", size=10, bold=True)
+        c.line(40, 524, 550, 524)
+        for i, item in enumerate(doc["lines"], 1):
+            yy = 530-i*23
+            line(40, yy, item["description"])
+            line(210, yy, f'{item["quantity"]}  {item["unit_price"]}  {item["net"]}  {item["rate"]}  {item["vat"]}')
         for i, (label, key) in enumerate((("Netto", "net"), ("VAT", "vat"), ("Brutto", "gross"))):
             line(40, 350-i*25, f"{label}: {doc[key]} {doc['currency']}", bold=key=="gross")
+        for i, rate in enumerate(sorted({item["rate"] for item in doc["lines"]})):
+            bucket = [item for item in doc["lines"] if item["rate"] == rate]
+            rate_net = money(sum(Decimal(item["net"]) for item in bucket))
+            rate_vat = money(sum(Decimal(item["vat"]) for item in bucket))
+            line(40, 255-i*20, f"Stawka {rate}: Netto {rate_net} VAT {rate_vat}")
+        if "P_18A" in doc.get("procedures", ()):
+            from reportlab.pdfbase import pdfmetrics
+            from reportlab.pdfbase.ttfonts import TTFont
+            pdfmetrics.registerFont(TTFont("EasyLato", str(Path("data/fonts/Lato-Regular.ttf"))))
+            c.setFont("EasyLato", 11)
+            c.drawString(40, 150, "mechanizm podzielonej płatności")
     elif layout == "columns":
         line(40, 765, "DOKUMENT SPRZEDAZY", 18, True)
         line(40, 730, "Kwota brutto: " + doc["gross"] + " PLN", 20, True)
