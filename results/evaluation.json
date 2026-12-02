@@ -111,14 +111,14 @@
       "percent": 0.0
     },
     "good_in_exceptions": {
-      "count": 48,
+      "count": 3,
       "denominator": 48,
-      "percent": 100.0
+      "percent": 6.25
     },
     "untouched": {
-      "count": 0,
+      "count": 45,
       "denominator": 78,
-      "percent": 0.0
+      "percent": 57.69
     },
     "errors": {
       "bad_sum": {
@@ -150,11 +150,11 @@
         "total": 2
       },
       "bad_vat": {
-        "detected": 0,
+        "detected": 3,
         "total": 3
       },
       "unsupported_procedure": {
-        "detected": 0,
+        "detected": 2,
         "total": 2
       },
       "foreign_currency": {
@@ -209,7 +209,112 @@
       }
     }
   },
-  "Difficult PDF": {
+  "Difficult PDF C1 (e428edf)": {
+    "bad_in_ready": {
+      "count": 0,
+      "denominator": 0,
+      "percent": null
+    },
+    "good_in_exceptions": {
+      "count": 30,
+      "denominator": 30,
+      "percent": 100.0
+    },
+    "untouched": {
+      "count": 0,
+      "denominator": 30,
+      "percent": 0.0
+    },
+    "errors": {
+      "bad_sum": {
+        "detected": 0,
+        "total": 0
+      },
+      "bad_nip": {
+        "detected": 0,
+        "total": 0
+      },
+      "duplicate_batch": {
+        "detected": 0,
+        "total": 0
+      },
+      "duplicate_previous": {
+        "detected": 0,
+        "total": 0
+      },
+      "duplicate_xml_pdf": {
+        "detected": 0,
+        "total": 0
+      },
+      "bad_date": {
+        "detected": 0,
+        "total": 0
+      },
+      "wrong_buyer": {
+        "detected": 0,
+        "total": 0
+      },
+      "bad_vat": {
+        "detected": 0,
+        "total": 0
+      },
+      "unsupported_procedure": {
+        "detected": 0,
+        "total": 0
+      },
+      "foreign_currency": {
+        "detected": 0,
+        "total": 0
+      },
+      "correction": {
+        "detected": 0,
+        "total": 0
+      }
+    },
+    "fields": {
+      "number": {
+        "count": 0,
+        "denominator": 30,
+        "percent": 0.0
+      },
+      "issue_date": {
+        "count": 0,
+        "denominator": 30,
+        "percent": 0.0
+      },
+      "seller_nip": {
+        "count": 10,
+        "denominator": 30,
+        "percent": 33.33
+      },
+      "buyer_nip": {
+        "count": 10,
+        "denominator": 30,
+        "percent": 33.33
+      },
+      "net": {
+        "count": 0,
+        "denominator": 30,
+        "percent": 0.0
+      },
+      "vat": {
+        "count": 0,
+        "denominator": 30,
+        "percent": 0.0
+      },
+      "gross": {
+        "count": 10,
+        "denominator": 30,
+        "percent": 33.33
+      },
+      "currency": {
+        "count": 30,
+        "denominator": 30,
+        "percent": 100.0
+      }
+    }
+  },
+  "Difficult PDF C2": {
     "bad_in_ready": {
       "count": 0,
       "denominator": 0,

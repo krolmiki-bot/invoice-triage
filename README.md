@@ -16,7 +16,7 @@ flowchart LR
 ```
 
 **0/50 bad XML and 0/30 bad easy PDFs marked ready · 100/150 XML untouched ·
-0/78 easy and 0/30 difficult PDFs untouched.** Synthetic measurement only.
+45/78 easy and 0/30 difficult PDFs untouched.** Synthetic measurement only.
 
 ## Quickstart
 
@@ -48,8 +48,9 @@ post transactions or establish tax compliance.
 - The bounded XML reader rejects DTDs and entity declarations, disables external
   resource resolution and preserves missing values.
 - PDF labels and value formats establish high, low or missing confidence.
-  Ambiguities are not resolved by guessing. Missing declared line VAT or
-  procedure status prevents automatic approval.
+  Ambiguities are not resolved by guessing. Declared line VAT and rate totals
+  are cross-checked; required special-procedure annotations trigger review.
+  Absence of annotations is accepted only with complete supported extraction.
 - A SQLite registry detects repeated seller NIP + normalized invoice number
   across earlier months. Same-month reruns check the supplied batch afresh.
 - `categories.json` defines a closed list and keyword rules. Unknown or
@@ -77,49 +78,54 @@ Statutory exceptions still apply; this is context, not tax advice.
 
 ## Results
 
-| Metric | XML | Easy PDF | Difficult PDF |
-|---|---:|---:|---:|
-| Bad documents in ready | 0/50 (0.0%) | 0/30 (0.0%) | 0/0 (n/a) |
-| Good documents unnecessarily queued | 0/100 (0.0%) | 48/48 (100.0%) | 30/30 (100.0%) |
-| Untouched | 100/150 (66.67%) | 0/78 (0.0%) | 0/30 (0.0%) |
-| Detected: bad_sum | 5/5 | 2/2 | 0/0 |
-| Detected: bad_nip | 5/5 | 3/3 | 0/0 |
-| Detected: duplicate_batch | 5/5 | 2/2 | 0/0 |
-| Detected: duplicate_previous | 5/5 | 3/3 | 0/0 |
-| Detected: duplicate_xml_pdf | 0/0 | 5/5 | 0/0 |
-| Detected: bad_date | 5/5 | 3/3 | 0/0 |
-| Detected: wrong_buyer | 5/5 | 2/2 | 0/0 |
-| Detected: bad_vat | 5/5 | 0/3 | 0/0 |
-| Detected: unsupported_procedure | 5/5 | 0/2 | 0/0 |
-| Detected: foreign_currency | 5/5 | 3/3 | 0/0 |
-| Detected: correction | 5/5 | 2/2 | 0/0 |
-| Field accuracy: number | 150/150 (100.0%) | 78/78 (100.0%) | 0/30 (0.0%) |
-| Field accuracy: issue_date | 150/150 (100.0%) | 78/78 (100.0%) | 0/30 (0.0%) |
-| Field accuracy: seller_nip | 150/150 (100.0%) | 78/78 (100.0%) | 10/30 (33.33%) |
-| Field accuracy: buyer_nip | 150/150 (100.0%) | 78/78 (100.0%) | 10/30 (33.33%) |
-| Field accuracy: net | 150/150 (100.0%) | 78/78 (100.0%) | 0/30 (0.0%) |
-| Field accuracy: vat | 150/150 (100.0%) | 78/78 (100.0%) | 0/30 (0.0%) |
-| Field accuracy: gross | 150/150 (100.0%) | 78/78 (100.0%) | 10/30 (33.33%) |
-| Field accuracy: currency | 150/150 (100.0%) | 78/78 (100.0%) | 30/30 (100.0%) |
+| Metric | XML | Easy PDF | Difficult PDF C1 (e428edf) | Difficult PDF C2 |
+|---|---:|---:|---:|---:|
+| Bad documents in ready | 0/50 (0.0%) | 0/30 (0.0%) | 0/0 (n/a) | 0/0 (n/a) |
+| Good documents unnecessarily queued | 0/100 (0.0%) | 3/48 (6.25%) | 30/30 (100.0%) | 30/30 (100.0%) |
+| Untouched | 100/150 (66.67%) | 45/78 (57.69%) | 0/30 (0.0%) | 0/30 (0.0%) |
+| Detected: bad_sum | 5/5 | 2/2 | 0/0 | 0/0 |
+| Detected: bad_nip | 5/5 | 3/3 | 0/0 | 0/0 |
+| Detected: duplicate_batch | 5/5 | 2/2 | 0/0 | 0/0 |
+| Detected: duplicate_previous | 5/5 | 3/3 | 0/0 | 0/0 |
+| Detected: duplicate_xml_pdf | 0/0 | 5/5 | 0/0 | 0/0 |
+| Detected: bad_date | 5/5 | 3/3 | 0/0 | 0/0 |
+| Detected: wrong_buyer | 5/5 | 2/2 | 0/0 | 0/0 |
+| Detected: bad_vat | 5/5 | 3/3 | 0/0 | 0/0 |
+| Detected: unsupported_procedure | 5/5 | 2/2 | 0/0 | 0/0 |
+| Detected: foreign_currency | 5/5 | 3/3 | 0/0 | 0/0 |
+| Detected: correction | 5/5 | 2/2 | 0/0 | 0/0 |
+| Field accuracy: number | 150/150 (100.0%) | 78/78 (100.0%) | 0/30 (0.0%) | 0/30 (0.0%) |
+| Field accuracy: issue_date | 150/150 (100.0%) | 78/78 (100.0%) | 0/30 (0.0%) | 0/30 (0.0%) |
+| Field accuracy: seller_nip | 150/150 (100.0%) | 78/78 (100.0%) | 10/30 (33.33%) | 10/30 (33.33%) |
+| Field accuracy: buyer_nip | 150/150 (100.0%) | 78/78 (100.0%) | 10/30 (33.33%) | 10/30 (33.33%) |
+| Field accuracy: net | 150/150 (100.0%) | 78/78 (100.0%) | 0/30 (0.0%) | 0/30 (0.0%) |
+| Field accuracy: vat | 150/150 (100.0%) | 78/78 (100.0%) | 0/30 (0.0%) | 0/30 (0.0%) |
+| Field accuracy: gross | 150/150 (100.0%) | 78/78 (100.0%) | 10/30 (33.33%) | 10/30 (33.33%) |
+| Field accuracy: currency | 150/150 (100.0%) | 78/78 (100.0%) | 30/30 (100.0%) | 30/30 (100.0%) |
 
-XML and easy PDF header fields are read accurately on these fixtures, but no
-easy or difficult PDF clears every required control: easy fixtures omit
-declared line VAT and procedure status; difficult layouts are poorly recognized.
-Missing evidence is not counted as detection of a VAT discrepancy or special
-procedure. The difficult cohort contains no deliberately injected errors
-(0/0 is not evidence of successful error detection).
+| Round | Easy PDF bad ready | Easy PDF good queued | Easy PDF untouched | Difficult PDF untouched |
+|---|---:|---:|---:|---:|
+| C1 (code e428edf) | 0/30 | 48/48 | 0/78 | 0/30 |
+| C2 (code 829f05c) | 0/30 | 3/48 | 45/78 | 0/30 |
+
+C2 was developed after observing the aggregate C1 result, so its difficult
+PDF result is weaker evidence than C1; it remains unchanged. Easy PDFs now
+include declared line VAT, totals by rate, and applicable special procedure
+annotations. Three good easy PDFs are queued because XML-only duplicate
+context is processed before PDFs. No deliberately injected errors exist in the
+difficult cohort (0/0 is not evidence of successful error detection).
 
 Reproduce: `make eval` writes `results/evaluation.json` and
 `results/evaluation.md`. XML-only documents and earlier-month XML provide
 context for easy PDF alternatives; explicit XML/PDF pairs are measured
 separately. Context documents do not enter the PDF denominator. The demo
-deliberately supplies both representations together. For the difficult set,
-`make eval` reuses the first held-out aggregate in
-`results/difficult-evaluation.json` rather than reopening the fixtures.
-An independent reviewer can delete that aggregate **in their own checkout**
-and rerun `make eval` to independently reproduce the frozen-reader result.
-Do not tune on the held-out set. The original reader was frozen at
-`e428edfbf2f01d541d3a7a398138ca8e1163f0e0` before the single held-out run.
+deliberately supplies both representations together. The first C1 and C2
+difficult aggregates are preserved separately in
+`results/difficult-evaluation-c1.json` and `results/difficult-evaluation-c2.json`.
+Subsequent invocations reuse them; an independent reviewer can delete the C2
+aggregate in their own checkout to repeat that frozen-reader measurement.
+To independently reproduce C1, use commit `e428edf`.
+Do not tune on the held-out set.
 
 Measured locally on an Apple Silicon Mac (2026-12-02).
 The synthetic categories use recognizable keywords, not representative
@@ -130,7 +136,9 @@ business descriptions.
 - Synthetic data only; never submit these documents to a real accounting or
   tax system. Artificial NIPs are checksum-generated or intentionally invalid; they are not registry verified.
 - No OCR for scans or photos. PDF labels, tables and layouts outside the
-  supported patterns need manual review; no inferred line VAT or procedure status.
+  supported patterns need manual review; no inferred line VAT. An absent
+  procedure annotation is accepted only with complete supported text extraction;
+  an invoice missing a legally required annotation can still be wrong.
 - No KSeF API integration; files are local fixtures, not issued KSeF invoices.
 - No VAT whitelist lookup or VAT deduction-limit verification.
 - No tax advice, posting or AI yet. The rules cover only the supported synthetic
