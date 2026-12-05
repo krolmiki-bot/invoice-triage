@@ -166,7 +166,7 @@ def test_skills_reference_existing_files_and_make_targets():
         assert targets
         for target in targets:
             assert re.search(rf"^{target}:", makefile, re.M)
-        files = re.findall(r"`((?:invoice_triage|tests|results)/[\w.-]+|[\w.-]+\.(?:json|md))`", content)
+        files = re.findall(r"`((?:config|invoice_triage|tests|results)/[\w.-]+|[\w.-]+\.(?:json|md))`", content)
         assert files
         for name in files:
             assert Path(name).exists(), name

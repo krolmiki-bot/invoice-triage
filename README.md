@@ -82,8 +82,7 @@ No injected errors exist in the difficult cohort: 0/0 is not evidence of detecti
 
 Reproduce: `make eval` writes `results/evaluation.json` and [results/evaluation.md](results/evaluation.md)
 (full table, with detection per error type and field accuracy). XML-only and prior-month XML supply
-context but do not enter PDF denominators; explicit cross-format pairs are measured separately.
-Demo supplies both representations.
+context but do not enter PDF denominators; explicit cross-format pairs are measured separately. Demo supplies both representations.
 The two difficult aggregates (`results/difficult-evaluation-c1.json`, `results/difficult-evaluation-c2.json`) are preserved.
 An independent reviewer can delete the C2 snapshot in a separate checkout to remeasure;
 C1 uses code `e428edf`. Never tune on the held-out set.
