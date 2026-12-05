@@ -3,8 +3,10 @@
 A local invoice triage prototype for accounting offices: check monthly purchase
 invoices, export clean records and explain why other documents need review.
 
-**0/50 bad XML and 0/30 bad easy PDFs marked ready · 100/150 XML untouched ·
-45/78 easy and 0/30 difficult PDFs untouched.** Synthetic measurement only.
+**Wrong invoices marked ready to post: 0 of 50 bad XML files and 0 of 30 bad easy PDFs.**
+"Untouched" means a correct invoice went through with no human step: 100 of 150 XML files,
+45 of 78 easy PDFs and 0 of 30 difficult (scanned-style) PDFs, which all go to the review queue.
+Synthetic invoices only; the model path is not measured (see Results).
 
 ```mermaid
 flowchart LR
@@ -167,6 +169,10 @@ provider and a privacy/security review before enabling this path.
   Real-document use would require representative validation, access controls,
   privacy review and independent testing.
 
-Code and synthetic fixtures: MIT (bundled font: SIL OFL). Built with coding agents,
-locally tested and independently reviewed except for the unmeasured live model criterion;
-this follow-up and hosted CI still require verification.
+Code and synthetic fixtures: MIT (bundled font: SIL OFL).
+
+## Who did what
+
+- **The owner (a person):** chose the task, wrote the acceptance criteria and the limits (synthetic invoices only, no paid calls without a go-ahead), and accepted each build stage.
+- **AI agents (coding agents):** wrote the code, the tests, the invoice generator and the documentation; separate agent reviews checked each stage.
+- **Checked by:** the unit tests, the stage gates and the reproducible results above. No person reviewed the code line by line. The live model path has not been run, and hosted CI has not run yet because the repo is not published.
