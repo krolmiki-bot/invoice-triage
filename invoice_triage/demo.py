@@ -3,6 +3,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 import json
 
+from .paths import CONFIG, CONFIG_DIR, MODEL_CONFIG
 from .pipeline import process_batch, write_outputs
 from .registry import Registry
 from .llm import enabled_model
@@ -35,13 +36,13 @@ def main():
     args = parser.parse_args()
     model = None
     if args.model_category:
-        model = enabled_model(json.loads(Path("model.example.json").read_text()))
+        model = enabled_model(json.loads(MODEL_CONFIG.read_text()))
         if model is None:
             print("Model category: not enabled (ANTHROPIC_API_KEY unavailable); using rules.")
     generate()
-    cfg = json.loads(Path("config.json").read_text())
-    categories = json.loads(Path(cfg["categories"]).read_text())
-    mapping = json.loads(Path(cfg["mapping"]).read_text())
+    cfg = json.loads(CONFIG.read_text())
+    categories = json.loads((CONFIG_DIR / cfg["categories"]).read_text())
+    mapping = json.loads((CONFIG_DIR / cfg["mapping"]).read_text())
     root = Path("out/generated/demo")
     outcomes = []
     with Registry(Path(cfg["registry"])) as registry:

@@ -2,12 +2,12 @@
 from argparse import ArgumentParser
 import json
 from math import ceil
-from pathlib import Path
 
 from . import categories as cat
 from .evaluation import prepare_model_inputs, model_variants
 from .llm import ModelError, cost
 from .model_pdf import SYSTEM as PDF_SYSTEM
+from .paths import MODEL_CONFIG
 
 
 def tokens(value):
@@ -61,7 +61,7 @@ def main():
     parser.add_argument("--subset", choices=("all", "hard"), default="all")
     subset = parser.parse_args().subset
     root, cfg, categories = prepare_model_inputs(subset)
-    model = Estimator(json.loads(Path("model.example.json").read_text()), categories)
+    model = Estimator(json.loads(MODEL_CONFIG.read_text()), categories)
     model_variants(root, cfg, categories, model, subset)
     print(json.dumps({"subset": subset, **model.summary()}, indent=2))
 

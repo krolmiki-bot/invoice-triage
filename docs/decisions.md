@@ -52,7 +52,7 @@ PDF fields missing literal support are dropped, not reconstructed. Literal
 presence alone does not prove semantic attribution, and the model can miss a
 procedure annotation. Measure on synthetic fixtures before considering use.
 
-The dated pricing and call ceiling live in model.example.json. The offline
+The dated pricing and call ceiling live in config/model.example.json. The offline
 estimator uses actual PDF prompt lengths plus a scenario of unresolved lines
 and maximum output sizes, not a tokenizer or a hard cost guarantee. Token
 usage returned by the provider is accounted for; failed or interrupted calls

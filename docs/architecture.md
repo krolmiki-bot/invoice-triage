@@ -18,6 +18,7 @@ after routing documents.
 | `pipeline.py` | One outcome per input; reasons, duplicate checks and mapped CSV. |
 | `demo.py` | Two-month run, summary and CSV paths. |
 | `evaluation.py` | Separate XML, easy PDF and frozen held-out PDF metrics; JSON and Markdown results. |
+| `paths.py` | Location of the files in `config/`. |
 | `schema.py` | Opt-in official schema download and local dependency resolution. |
 
 The truth row identifies one generated XML record and optionally its PDF

@@ -1,6 +1,7 @@
 # Coding agent instructions
 
-Run from the repository root with Python 3.11.
+Run from the repository root with Python 3.11. Configuration lives in `config/`;
+the `categories` and `mapping` paths in `config/config.json` are relative to that directory.
 
 - `make setup`: install pinned dependencies in the project virtual environment.
 - `make generate`: rebuild synthetic demo and measurement fixtures in `out/generated/`.

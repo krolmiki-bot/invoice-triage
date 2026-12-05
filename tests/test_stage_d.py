@@ -9,12 +9,13 @@ from invoice_triage.categories import categorize
 from invoice_triage.generator import generate
 from invoice_triage.llm import Model
 from invoice_triage.model_pdf import convert, read_model_pdf, pdf_text
+from invoice_triage.paths import CONFIG, CONFIG_DIR, MODEL_CONFIG
 from invoice_triage.pdf_reader import read_pdf
 from invoice_triage.pipeline import process_batch
 from invoice_triage.registry import Registry
 from invoice_triage.xml_reader import read_xml
 
-SETTINGS = json.loads(Path("model.example.json").read_text())
+SETTINGS = json.loads(MODEL_CONFIG.read_text())
 
 
 def response(value):
@@ -25,12 +26,12 @@ def response(value):
 @pytest.fixture(scope="module")
 def sample(tmp_path_factory):
     root = tmp_path_factory.mktemp("model-fixtures")
-    cfg = json.loads(Path("config.json").read_text())
+    cfg = json.loads(CONFIG.read_text())
     generate(root, cfg)
     folder = root / "measurement"
     xml = folder / "invoice-001.xml"
     pdf = xml.with_suffix(".pdf")
-    return xml, pdf, cfg, json.loads(Path(cfg["categories"]).read_text())
+    return xml, pdf, cfg, json.loads((CONFIG_DIR / cfg["categories"]).read_text())
 
 
 @pytest.mark.parametrize("value,expected", [

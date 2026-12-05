@@ -15,8 +15,9 @@ from pypdf import PdfWriter
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
 
+from .paths import CONFIG
+
 NS = "http://crd.gov.pl/wzor/2025/06/25/13775/"
-CONFIG = Path("config.json")
 HARD = Path("data/hard")
 WEIGHTS = (6, 5, 7, 2, 3, 4, 5, 6, 7)
 RATES = ("23", "8", "5", "0 KR")

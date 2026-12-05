@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from .generator import generate, ERRORS
+from .paths import CONFIG, CONFIG_DIR
 from .pipeline import process_batch
 from .registry import Registry
 
@@ -116,8 +117,8 @@ def render(results):
 
 
 def prepare_model_inputs(subset="all"):
-    cfg = json.loads(Path("config.json").read_text())
-    categories = json.loads(Path(cfg["categories"]).read_text())
+    cfg = json.loads(CONFIG.read_text())
+    categories = json.loads((CONFIG_DIR / cfg["categories"]).read_text())
     root = Path("out/generated")
     if subset == "all":
         generate(root, cfg)
@@ -137,8 +138,8 @@ def model_variants(root, cfg, categories, model, subset="all"):
 
 
 def main():
-    cfg = json.loads(Path("config.json").read_text())
-    categories = json.loads(Path(cfg["categories"]).read_text())
+    cfg = json.loads(CONFIG.read_text())
+    categories = json.loads((CONFIG_DIR / cfg["categories"]).read_text())
     root = Path("out/generated")
     generate(root, cfg)
     output = Path("results")

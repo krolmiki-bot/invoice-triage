@@ -8,6 +8,7 @@ from reportlab.pdfgen import canvas
 
 from invoice_triage.generator import generate
 from invoice_triage.evaluation import evaluate_easy
+from invoice_triage.paths import CONFIG, CONFIG_DIR
 from invoice_triage.pdf_reader import read_pdf
 from invoice_triage.pipeline import process_batch
 from invoice_triage.registry import Registry
@@ -15,8 +16,8 @@ from invoice_triage.xml_reader import ReadError
 
 
 def settings():
-    cfg = json.loads(Path("config.json").read_text())
-    return cfg, json.loads(Path(cfg["categories"]).read_text())
+    cfg = json.loads(CONFIG.read_text())
+    return cfg, json.loads((CONFIG_DIR / cfg["categories"]).read_text())
 
 
 def test_easy_fields(tmp_path):

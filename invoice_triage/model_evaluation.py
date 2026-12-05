@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .evaluation import prepare_model_inputs, model_variants, render
 from .llm import BudgetExceeded, enabled_model
+from .paths import MODEL_CONFIG
 
 
 def run(model, subset, output=Path("out")):
@@ -37,7 +38,7 @@ def main():
     args = parser.parse_args()
     if not isfinite(args.max_usd) or args.max_usd < 0:
         parser.error("MAX_USD must be finite and nonnegative")
-    settings = json.loads(Path("model.example.json").read_text())
+    settings = json.loads(MODEL_CONFIG.read_text())
     model = enabled_model(settings, max_usd=args.max_usd)
     if model is None:
         print("Model results: not yet measured (ANTHROPIC_API_KEY unavailable).")

@@ -2,13 +2,13 @@ import csv
 from dataclasses import replace
 from decimal import Decimal
 import json
-from pathlib import Path
 
 import pytest
 
 from invoice_triage.categories import allowed_category, categorize
 from invoice_triage.evaluation import evaluate
 from invoice_triage.generator import generate, ERRORS, folder_digest
+from invoice_triage.paths import CONFIG, CONFIG_DIR
 from invoice_triage.pipeline import process_batch, write_outputs
 from invoice_triage.registry import Registry
 from invoice_triage.rules import validate
@@ -18,8 +18,8 @@ from invoice_triage.xml_reader import read_xml
 @pytest.fixture(scope="module")
 def fixtures(tmp_path_factory):
     root = tmp_path_factory.mktemp("stage-b")
-    config = json.loads(Path("config.json").read_text())
-    categories = json.loads(Path(config["categories"]).read_text())
+    config = json.loads(CONFIG.read_text())
+    categories = json.loads((CONFIG_DIR / config["categories"]).read_text())
     generate(root, config)
     return root, config, categories
 
@@ -118,7 +118,7 @@ def test_registry_and_counts(fixtures, tmp_path):
         assert not extras[0].ready and extras[0].reasons
         assert len(extras) == 2 and extras[1].invoice is not None
     all_outcomes = first + second + extras
-    mapping = json.loads(Path(cfg["mapping"]).read_text())
+    mapping = json.loads((CONFIG_DIR / cfg["mapping"]).read_text())
     write_outputs(all_outcomes, mapping, tmp_path)
     with (tmp_path / "gotowe.csv").open() as file:
         ready = list(csv.DictReader(file))

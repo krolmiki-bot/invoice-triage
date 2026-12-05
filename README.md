@@ -49,8 +49,8 @@ and cross-format duplicates. Neither output posts transactions.
 - Bounded XML parsing rejects DTDs and entity declarations rather than resolving external resources.
 - Local PDF extraction uses field confidence; missing or conflicting values go to review. Declared line VAT and rate totals are checked; absence of procedure annotations requires complete supported extraction.
 - SQLite stores seller NIP + normalized invoice number across months; chronological processing and a client-specific registry are required.
-- `categories.json` contains the closed list and keyword rules; unresolved lines may get an opt-in model proposal, but the local allowlist and confidence threshold enforce `?` for uncertain or invalid results.
-- `categories.kpir.example.json` illustrates KPiR categories; `mapping.example.json` maps CSV headings. Synthetic truth is separate from routing, and difficult PDFs are frozen by SHA-256.
+- `config/categories.json` contains the closed list and keyword rules; unresolved lines may get an opt-in model proposal, but the local allowlist and confidence threshold enforce `?` for uncertain or invalid results.
+- `config/categories.kpir.example.json` illustrates KPiR categories; `config/mapping.example.json` maps CSV headings. Synthetic truth is separate from routing, and difficult PDFs are frozen by SHA-256.
 
 FA(3) is the official structured invoice template from February 2026.
 The [official XSD](https://crd.gov.pl/wzor/2025/06/25/13775/schemat.xsd)
@@ -70,25 +70,6 @@ cash-register invoices ends 1 January 2027; statutory exceptions apply.
 | Bad documents in ready | 0/50 (0.0%) | 0/30 (0.0%) | 0/0 (n/a) | 0/0 (n/a) |
 | Good documents unnecessarily queued | 0/100 (0.0%) | 3/48 (6.25%) | 30/30 (100.0%) | 30/30 (100.0%) |
 | Untouched | 100/150 (66.67%) | 45/78 (57.69%) | 0/30 (0.0%) | 0/30 (0.0%) |
-| Detected: bad_sum | 5/5 | 2/2 | 0/0 | 0/0 |
-| Detected: bad_nip | 5/5 | 3/3 | 0/0 | 0/0 |
-| Detected: duplicate_batch | 5/5 | 2/2 | 0/0 | 0/0 |
-| Detected: duplicate_previous | 5/5 | 3/3 | 0/0 | 0/0 |
-| Detected: duplicate_xml_pdf | 0/0 | 5/5 | 0/0 | 0/0 |
-| Detected: bad_date | 5/5 | 3/3 | 0/0 | 0/0 |
-| Detected: wrong_buyer | 5/5 | 2/2 | 0/0 | 0/0 |
-| Detected: bad_vat | 5/5 | 3/3 | 0/0 | 0/0 |
-| Detected: unsupported_procedure | 5/5 | 2/2 | 0/0 | 0/0 |
-| Detected: foreign_currency | 5/5 | 3/3 | 0/0 | 0/0 |
-| Detected: correction | 5/5 | 2/2 | 0/0 | 0/0 |
-| Field accuracy: number | 150/150 (100.0%) | 78/78 (100.0%) | 0/30 (0.0%) | 0/30 (0.0%) |
-| Field accuracy: issue_date | 150/150 (100.0%) | 78/78 (100.0%) | 0/30 (0.0%) | 0/30 (0.0%) |
-| Field accuracy: seller_nip | 150/150 (100.0%) | 78/78 (100.0%) | 10/30 (33.33%) | 10/30 (33.33%) |
-| Field accuracy: buyer_nip | 150/150 (100.0%) | 78/78 (100.0%) | 10/30 (33.33%) | 10/30 (33.33%) |
-| Field accuracy: net | 150/150 (100.0%) | 78/78 (100.0%) | 0/30 (0.0%) | 0/30 (0.0%) |
-| Field accuracy: vat | 150/150 (100.0%) | 78/78 (100.0%) | 0/30 (0.0%) | 0/30 (0.0%) |
-| Field accuracy: gross | 150/150 (100.0%) | 78/78 (100.0%) | 10/30 (33.33%) | 10/30 (33.33%) |
-| Field accuracy: currency | 150/150 (100.0%) | 78/78 (100.0%) | 30/30 (100.0%) | 30/30 (100.0%) |
 
 | Round | Easy PDF bad ready | Easy PDF good queued | Easy PDF untouched | Difficult PDF untouched |
 |---|---:|---:|---:|---:|
@@ -99,9 +80,10 @@ C2 followed observation of aggregate C1 results, so its difficult result is weak
 Three good easy PDFs are queued because XML-only duplicate context comes first.
 No injected errors exist in the difficult cohort: 0/0 is not evidence of detection.
 
-Reproduce: `make eval` writes `results/evaluation.json` and `results/evaluation.md`.
-XML-only and prior-month XML supply context but do not enter PDF denominators;
-explicit cross-format pairs are measured separately. Demo supplies both representations.
+Reproduce: `make eval` writes `results/evaluation.json` and [results/evaluation.md](results/evaluation.md)
+(full table, with detection per error type and field accuracy). XML-only and prior-month XML supply
+context but do not enter PDF denominators; explicit cross-format pairs are measured separately.
+Demo supplies both representations.
 The two difficult aggregates (`results/difficult-evaluation-c1.json`, `results/difficult-evaluation-c2.json`) are preserved.
 An independent reviewer can delete the C2 snapshot in a separate checkout to remeasure;
 C1 uses code `e428edf`. Never tune on the held-out set.
@@ -112,28 +94,9 @@ Measured on Apple Silicon Mac (2026-12-02); category keywords reflect synthetic 
 | With model (XML categories, easy and difficult PDF extraction) | Not yet measured |
 | With model (30 difficult PDFs only) | Not yet measured |
 
-`make eval-llm` requires an explicitly supplied ANTHROPIC_API_KEY environment
-variable; without it, the command reports no measurement and exits successfully.
-Results and API-reported token usage go to `out/model-evaluation.json` and
-`out/model-evaluation.md`, never overwriting the frozen baseline.
-`make eval-llm SUBSET=hard MAX_USD=3` isolates the 30 difficult PDFs;
-its report uses `out/model-evaluation-hard.json` and the matching Markdown file.
-Both variants stop on the next budget check or immediately after reported
-usage exceeds MAX_USD (default $3); interrupted reports have no complete metrics.
-This is a reactive limit, not a hard spending guarantee: one response may
-overshoot it and failed calls may have unreported charges.
-`make demo-llm` enables only category proposals, keeping local PDF rules.
-`make cost-estimate` (offline) estimates **$8.52 USD** for the evaluation:
-113 PDF requests plus a scenario of 452 unresolved line category requests,
-236,840 estimated input tokens and 520,704 maximum output tokens in that
-scenario. `make cost-estimate SUBSET=hard` estimates **$2.26 USD**:
-30 PDF calls plus 120 hypothetical category calls, 62,408 input tokens
-and 138,240 output tokens at the caps. Full evaluation needs a separately
-approved higher limit if the default is insufficient. The estimator uses UTF-8 JSON bytes / 3, rounded up, plus 100
-framing tokens per call; assumes four unresolved 120-character descriptions
-per PDF and maximum output lengths. This is not a measurement or a spending
-guarantee. Configuration, a 600-call ceiling and [dated pricing](https://platform.claude.com/docs/en/about-claude/pricing)
-are in `model.example.json` (Claude Sonnet 4.6; 2026-12-02).
+`make eval-llm SUBSET=hard MAX_USD=3` measures the 30 difficult PDFs with the model; it needs an explicitly supplied ANTHROPIC_API_KEY.
+`make cost-estimate SUBSET=hard` (offline) estimates **$2.26 USD** for them; this is not a measurement or a spending guarantee.
+Commands, limits and estimation method: [docs/cost.md](docs/cost.md).
 
 ## Data and AI
 
