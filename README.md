@@ -1,12 +1,59 @@
 # Invoice Triage
 
-A local invoice triage prototype for accounting offices: check monthly purchase
-invoices, export clean records and explain why other documents need review.
+A local tool for accounting offices that checks purchase invoices and separates ready records from those needing human review.
 
-**Wrong invoices marked ready to post: 0 of 50 bad XML files and 0 of 30 bad easy PDFs.**
-"Untouched" means a correct invoice went through with no human step: 100 of 150 XML files,
-45 of 78 easy PDFs and 0 of 30 difficult (scanned-style) PDFs, which all go to the review queue.
-Synthetic invoices only; the model path is not measured (see Results).
+## The problem
+
+Every month an accounting office receives a batch of XML and PDF invoices from a client.
+Someone has to check amounts, tax IDs (NIP), duplicates and dates by hand.
+A missed error can carry through into bookkeeping.
+
+## The solution
+
+Run the batch through local validation rules before booking anything.
+Invoices that pass the supported checks go into a ready CSV; uncertain or invalid ones go into an exceptions CSV with reasons in Polish.
+A person decides what to do with the exceptions; nothing is posted automatically.
+
+**Offline evaluation:** 0/50 bad XML files and 0/30 bad easy PDFs marked ready; 0/30 difficult PDFs passed without review.
+
+![Demo terminal with invoice totals and Polish exception reasons](docs/img/demo.png)
+
+*Excerpt of the actual demo using synthetic invoices: ready records, exceptions and why checks flagged them.*
+
+## Quickstart
+
+```sh
+make setup
+make demo
+make eval
+```
+
+Requirements: macOS or Linux, Python 3.11+.
+Setup downloads pinned dependencies; use `make setup PYTHON=python3` to select another compatible interpreter.
+After setup, demo, evaluation and tests run offline without an API key or paid service.
+On the measured Mac, demo and evaluation each run in under one second (after setup); setup time depends on downloads.
+Inputs are regenerated under `out/generated/`.
+
+## What it does
+
+The demo routes two monthly batches for one fictional buyer exactly once per input.
+`out/gotowe.csv` contains records passing supported checks; `out/wyjatki.csv`
+lists document, supplier and Polish reasons for review, including prior-month
+and cross-format duplicates. Neither output posts transactions.
+
+![Exception CSV preview showing documents, suppliers and reasons](docs/img/exceptions.png)
+
+*First five rows and selected columns from the real exception CSV generated with synthetic data.*
+
+Regenerate both screenshots with `python3 scripts/screenshots.py` after setup (requires Chrome; set `CHROME_BIN` to its executable if needed).
+
+## Who is this for
+
+- Accounting offices sorting monthly purchase invoices before bookkeeping.
+- Small-business accounting teams that want a separate queue for manual checks.
+- Before real deployment, validate against representative invoices, adapt categories and CSV mapping, and address the security and integration gaps in [Limits](#limits).
+
+## How it works
 
 ```mermaid
 flowchart LR
@@ -23,27 +70,6 @@ flowchart LR
     D --> F
     E --> F
 ```
-
-## Quickstart
-
-```sh
-make setup
-make demo
-make eval
-```
-
-Python 3.11 required. Setup downloads pinned dependencies. Demo, evaluation
-and `make test` run locally afterward without a network connection, API key
-or paid service. The demo runs in under one minute on the measured machine. Inputs are regenerated under `out/generated/`.
-
-## What it does
-
-The demo routes two monthly batches for one fictional buyer exactly once per input.
-`out/gotowe.csv` contains records passing supported checks; `out/wyjatki.csv`
-lists document, supplier and Polish reasons for review, including prior-month
-and cross-format duplicates. Neither output posts transactions.
-
-## How it works
 
 - Independent Decimal checks compare line and document amounts and VAT rates; an absolute tolerance avoids rounding false alarms.
 - Bounded XML parsing rejects DTDs and entity declarations rather than resolving external resources.
