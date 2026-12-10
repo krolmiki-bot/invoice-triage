@@ -13,8 +13,9 @@ A missed error can carry through into bookkeeping.
 Run the batch through local validation rules before booking anything.
 Invoices that pass the supported checks go into a ready CSV; uncertain or invalid ones go into an exceptions CSV with reasons in Polish.
 A person decides what to do with the exceptions; nothing is posted automatically.
+In practice: instead of checking every invoice by eye, a person gets a short list of the doubtful ones, each with a reason in plain Polish (for example "seller's tax ID has an invalid checksum" or "the same invoice is already in this batch").
 
-**Offline evaluation:** 0/50 bad XML files and 0/30 bad easy PDFs marked ready; 0/30 difficult PDFs passed without review.
+**Offline evaluation (synthetic invoices, `make eval`):** none of 80 deliberately broken invoices (50 XML, 30 easy PDF) was marked ready. Of the correct ones, 100 of 100 XML and 45 of 48 easy PDFs went straight through. On 30 harder, differently laid-out PDFs the tool cannot read the fields reliably yet, so all 30 go to a person (no broken invoices were injected there, so this says nothing about detection).
 
 ![Demo terminal with invoice totals and Polish exception reasons](docs/img/demo.png)
 
