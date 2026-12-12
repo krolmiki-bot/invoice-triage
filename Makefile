@@ -26,3 +26,8 @@ cost-estimate:
 .PHONY: demo-llm
 demo-llm:
 	$(PY) -m invoice_triage.demo --model-category
+.PHONY: quickstart
+quickstart:
+	@test -x $(PY) || $(MAKE) setup
+	$(MAKE) demo
+	$(MAKE) eval
