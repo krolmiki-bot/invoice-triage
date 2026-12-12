@@ -24,15 +24,15 @@ In practice: instead of checking every invoice by eye, a person gets a short lis
 ## Quickstart
 
 ```sh
-make setup
-make demo
-make eval
+git clone <this repo> && cd invoice-triage
+make quickstart      # setup (once), demo, evaluation
 ```
+
+Measured 2026-12-12 on an Apple Silicon Mac: `git clone` + `make quickstart` took **8 s** (dependency download about 120 MB, no API key). It prints the triage of two monthly batches and the evaluation table. The steps one by one: `make setup`, `make demo`, `make eval`, `make test`.
 
 Requirements: macOS or Linux, Python 3.11+.
 Setup downloads pinned dependencies; use `make setup PYTHON=python3` to select another compatible interpreter.
 After setup, demo, evaluation and tests run offline without an API key or paid service.
-On the measured Mac, demo and evaluation each run in under one second (after setup); setup time depends on downloads.
 Inputs are regenerated under `out/generated/`.
 
 ## What it does
