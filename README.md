@@ -21,6 +21,30 @@ In practice: instead of checking every invoice by eye, a person gets a short lis
 
 *Excerpt of the actual demo using synthetic invoices: ready records, exceptions and why checks flagged them.*
 
+## Process: before and after
+
+```mermaid
+flowchart LR
+    subgraph T["Today (manual)"]
+        A1["Accountant opens each invoice"] --> A2["Accountant checks amounts, tax ID, duplicates, dates by hand"]
+        A2 --> A3["Accountant books the invoices"]
+    end
+    subgraph R["With this repo"]
+        B1["Tool reads XML / PDF batch"] --> B2["Tool runs local checks"]
+        B2 --> B3["Ready CSV"]
+        B2 --> B4["Exceptions CSV with reasons"]
+        B4 --> B5{"Person decides on each exception"}
+    end
+```
+
+| Step | Today | With this repo | Who decides |
+|---|---|---|---|
+| Read the batch | Person opens each invoice | Tool reads XML and text PDFs | Tool reads, person reviews output |
+| Check amounts, tax ID, duplicates, dates | By eye | Local rules; failures get a reason in Polish | Rules flag, person judges |
+| Sort the batch | Mentally or in a spreadsheet | Ready CSV and exceptions CSV | Rules propose the split |
+| Handle doubtful invoices | Person investigates | Person works from the exceptions list | Person |
+| Book | Person | Not done by the tool; nothing is posted automatically | Person |
+
 ## Quickstart
 
 ```sh
