@@ -188,4 +188,4 @@ Code and synthetic fixtures: MIT (bundled font: SIL OFL).
 
 - **The owner (a person):** chose the task, wrote the acceptance criteria and the limits (synthetic invoices only, no paid calls without a go-ahead), and accepted each build stage.
 - **AI agents (coding agents):** wrote the code, the tests, the invoice generator and the documentation; separate agent reviews checked each stage.
-- **Checked by:** the unit tests, the stage gates and the reproducible results above. No person reviewed the code line by line. The live model path has not been run, and hosted CI has not run yet because the repo is not published.
+- **Checked by:** the unit tests, the stage gates and the reproducible results above. No person reviewed the code line by line. The live model path has not been run. GitHub Actions CI runs `make setup` and `make test` on every push to `main`.
