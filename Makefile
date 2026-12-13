@@ -10,6 +10,7 @@ generate:
 demo:
 	$(PY) -m invoice_triage.demo
 test:
+	mkdir -p .cache
 	$(PY) -m pytest -q -rs --basetemp=.cache/pytest-tmp
 schema:
 	$(PY) -m invoice_triage.schema
